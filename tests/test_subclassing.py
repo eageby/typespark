@@ -122,10 +122,9 @@ def test_unnamed_column_alias_sets_name():
     assert aliased._name == "y"
 
 
-def test_explode_unnamed_raises():
-    col = ts.Array[String](F.col("tags"))
-    with pytest.raises(UnnamedColumnError, match="explode"):
-        col.explode()
+def test_explode_unnamed_needs_no_name():
+    col = ArrayOf(String)(F.col("tags"))
+    assert col.explode()._generator is not None
 
 
 # ── Cooperative __init_subclass__ ─────────────────────────────────────────────

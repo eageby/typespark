@@ -46,6 +46,11 @@ class MissingColumnError(ValueError):
         super().__init__(msg)
 
 
+class ExplodeAccessError(ValueError):
+    """An exploded element was used outside ``explode(access)``, or two arrays
+    were exploded in one projection."""
+
+
 class LazyDataFrameError(RuntimeError):
     def __init__(self, *, model: type, alias: str | None):
         self.model = model

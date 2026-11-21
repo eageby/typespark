@@ -40,6 +40,7 @@ if TYPE_CHECKING:
         Timestamp,
         TimestampNTZ,
     )
+    from typespark.columns._generator import Explode
     from typespark.window import WindowSpec
 
 _concrete_registry: dict[type[DataType], "type[TypedColumn]"] = {}
@@ -48,6 +49,8 @@ _concrete_registry: dict[type[DataType], "type[TypedColumn]"] = {}
 class TypedColumn[T: DataType]:
     _col: pyspark.sql.Column
     _name: str | None = None
+    # Set on columns built by TypedArrayType.explode(); see columns/_generator.py.
+    _generator: "Explode | None" = None
     _data_type: ClassVar[type[DataType] | None] = None
 
     def __init_subclass__(cls, **kwargs: Any) -> None:
@@ -155,7 +158,9 @@ class TypedColumn[T: DataType]:
         return target.wrap(self._col.cast(dataType))._set_name(self._name)  # type: ignore[return-value]
 
     def alias(self, alias: str, **kwargs) -> "Self":
-        return AliasedTypedColumn(self._col.alias(alias, **kwargs), alias, self._name)  # type: ignore
+        aliased = AliasedTypedColumn(self._col.alias(alias, **kwargs), alias, self._name)  # type: ignore[arg-type]
+        aliased._generator = self._generator
+        return aliased  # type: ignore[return-value]
 
     @functools.wraps(alias)
     def name(self, alias: str, **kwargs) -> "Self":

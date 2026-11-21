@@ -38,6 +38,7 @@ __all__ = [  # noqa: RUF022 — grouped by kind, see the comments
     # Exceptions
     "UnnamedColumnError",
     "MissingColumnError",
+    "ExplodeAccessError",
     "InvalidDefaultColumnError",
     "InvalidLiteralDefaultError",
     "LazyDataFrameError",
@@ -71,6 +72,14 @@ from typespark.columns.primitives import (
 )
 from typespark.columns.struct import Struct
 from typespark.dataframe import BaseDataFrame
+from typespark._exceptions import (
+    InvalidDefaultColumnError,
+    InvalidLiteralDefaultError,
+    LazyDataFrameError,
+    MissingColumnError,
+    ExplodeAccessError,
+    UnnamedColumnError,
+)
 from typespark.metadata import decimal, field, foreign_key, primary_key
 from typespark.window import Window, WindowSpec
 

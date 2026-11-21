@@ -6,8 +6,9 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import ArrayType, DecimalType, StringType
 
 import typespark as ts
+import typespark.functions as tsf
 from tests.utils import collect_column, collect_values
-from typespark import Integer, String
+from typespark import ExplodeAccessError, Integer, String
 from typespark.columns.array import TypedArrayType
 from typespark.columns.struct import Struct
 from typespark.dataframe import BaseDataFrame
@@ -53,12 +54,12 @@ def test_array_struct(array_struct_dataframe):
 
     df = DataClass.from_df(array_struct_dataframe)
 
-    structs = df.elements.explode()
+    ages = df.elements.explode(lambda x: x.age)
 
-    struct_values = collect_values(df.select(structs.age))
+    struct_values = collect_values(df.select(ages.alias("age")))
 
-    assert struct_values[0]["elements.age"] == 30
-    assert struct_values[1]["elements.age"] == 25
+    assert struct_values[0]["age"] == 30
+    assert struct_values[1]["age"] == 25
 
 
 def test_array_struct_multiple(array_struct_dataframe):
@@ -71,13 +72,17 @@ def test_array_struct_multiple(array_struct_dataframe):
 
     df = DataClass.from_df(array_struct_dataframe)
 
-    nested = df.elements.explode()
-    struct_values = collect_values(df.select(nested.age, nested.name_))
+    struct_values = collect_values(
+        df.select(
+            df.elements.explode(lambda x: x.age).alias("age"),
+            df.elements.explode(lambda x: x.name_).alias("name"),
+        )
+    )
 
-    assert struct_values[0]["elements.age"] == 30
-    assert struct_values[0]["elements.name"] == "Alice"
-    assert struct_values[1]["elements.age"] == 25
-    assert struct_values[1]["elements.name"] == "Bob"
+    assert struct_values[0]["age"] == 30
+    assert struct_values[0]["name"] == "Alice"
+    assert struct_values[1]["age"] == 25
+    assert struct_values[1]["name"] == "Bob"
 
 
 def test_array_struct_to_new(array_struct_dataframe):
@@ -94,9 +99,11 @@ def test_array_struct_to_new(array_struct_dataframe):
 
     df = DataClass.from_df(array_struct_dataframe)
 
-    nested = df.elements.explode()
-
-    result = New(df, n=nested.name_, age=nested.age)
+    result = New(
+        df,
+        n=df.elements.explode(lambda x: x.name_),
+        age=df.elements.explode(lambda x: x.age),
+    )
     result_values = collect_values(result)
 
     assert result_values[0]["name"] == "Alice"
@@ -119,9 +126,11 @@ def test_array_struct_to_new_with_cast(array_struct_dataframe):
 
     df = DataClass.from_df(array_struct_dataframe)
 
-    nested = df.elements.explode()
-
-    result = New(df, n=nested.name_, age=nested.age.cast(StringType()))
+    result = New(
+        df,
+        n=df.elements.explode(lambda x: x.name_),
+        age=df.elements.explode(lambda x: x.age.cast(StringType())),
+    )
 
     result_values = collect_values(result)
 
@@ -175,53 +184,61 @@ class _IdArray(BaseDataFrame):
     elements: TypedArrayType[_Nested]
 
 
-def test_generator_with_plain_column(id_array_struct_dataframe):
-    """Generator column selected alongside an ordinary typed column."""
+def test_explode_with_plain_column(id_array_struct_dataframe):
+    """Exploded column selected alongside an ordinary typed column."""
     df = _IdArray.from_df(id_array_struct_dataframe)
-    nested = df.elements.explode()
 
-    values = collect_values(df.select(nested.age, df.id))
+    values = collect_values(
+        df.select(df.elements.explode(lambda x: x.age).alias("age"), df.id)
+    )
 
-    assert [v["elements.age"] for v in values] == [30, 25]
+    assert [v["age"] for v in values] == [30, 25]
     assert [v["id"] for v in values] == [1, 1]
 
 
-def test_generator_with_calculated_column(id_array_struct_dataframe):
-    """Generator column alongside an aliased calculated column."""
+def test_explode_with_calculated_column(id_array_struct_dataframe):
+    """Exploded column alongside an aliased calculated column."""
     df = _IdArray.from_df(id_array_struct_dataframe)
-    nested = df.elements.explode()
 
-    values = collect_values(df.select(nested.age, (df.id + 1).alias("id_plus")))
+    values = collect_values(
+        df.select(
+            df.elements.explode(lambda x: x.age).alias("age"),
+            (df.id + 1).alias("id_plus"),
+        )
+    )
 
-    assert [v["elements.age"] for v in values] == [30, 25]
+    assert [v["age"] for v in values] == [30, 25]
     assert [v["id_plus"] for v in values] == [2, 2]
 
 
-def test_generator_with_unaliased_calculated_column(id_array_struct_dataframe):
-    """Generator column alongside a calculated column with no explicit alias."""
+def test_explode_calculation_in_access(id_array_struct_dataframe):
+    """Arithmetic and comparisons on the element go inside access."""
     df = _IdArray.from_df(id_array_struct_dataframe)
-    nested = df.elements.explode()
 
-    result = df.select(nested.age, df.id + 1)
-    values = collect_values(result)
-
-    assert [v["elements.age"] for v in values] == [30, 25]
-    calc_name = next(c for c in result.to_spark().columns if c != "elements.age")
-    assert [v[calc_name] for v in values] == [2, 2]
-
-
-def test_calculation_on_generator_column(id_array_struct_dataframe):
-    """Arithmetic applied to the generator-derived column itself."""
-    df = _IdArray.from_df(id_array_struct_dataframe)
-    nested = df.elements.explode()
-
-    values = collect_values(df.select((nested.age + 1).alias("age_plus")))
+    values = collect_values(
+        df.select(
+            df.elements.explode(lambda x: x.age + 1).alias("age_plus"),
+            df.elements.explode(lambda x: x.age > 26).alias("is_older"),
+        )
+    )
 
     assert [v["age_plus"] for v in values] == [31, 26]
+    assert [v["is_older"] for v in values] == [True, False]
 
 
-def test_bare_generator_with_plain_column(id_array_struct_dataframe):
-    """Bare generator (no DeferredColumn access) alongside another column."""
+def test_explode_function_in_access(id_array_struct_dataframe):
+    """typespark functions work on the element inside access."""
+    df = _IdArray.from_df(id_array_struct_dataframe)
+
+    values = collect_values(
+        df.select(df.elements.explode(lambda x: tsf.upper(x.name)).alias("name"))
+    )
+
+    assert [v["name"] for v in values] == ["ALICE", "BOB"]
+
+
+def test_explode_whole_element_keeps_array_name(id_array_struct_dataframe):
+    """Without access, the element keeps the source array's name."""
     df = _IdArray.from_df(id_array_struct_dataframe)
 
     values = collect_values(df.select(df.elements.explode(), df.id))
@@ -233,14 +250,75 @@ def test_bare_generator_with_plain_column(id_array_struct_dataframe):
     assert [v["id"] for v in values] == [1, 1]
 
 
-def test_generator_column_comparison(id_array_struct_dataframe):
-    """Comparison on a generator column yields a usable boolean projection."""
+def test_explode_whole_struct_into_constructor(id_array_struct_dataframe):
+    class Out(BaseDataFrame):
+        id: Integer
+        person: _Nested
+
     df = _IdArray.from_df(id_array_struct_dataframe)
-    nested = df.elements.explode()
+    result = Out(df, id=df.id, person=df.elements.explode())
 
-    values = collect_values(df.select((nested.age > 26).alias("is_older")))
+    assert [v["person"] for v in collect_values(result)] == [
+        Row(name="Alice", age=30),
+        Row(name="Bob", age=25),
+    ]
 
-    assert [v["is_older"] for v in values] == [True, False]
+
+def test_explode_mixed_accesses_share_one_explode(id_array_struct_dataframe):
+    """Several explode() calls on one array produce one row per element."""
+
+    class Out(BaseDataFrame):
+        id: Integer
+        name: String
+        age: Integer
+        person: _Nested
+
+    df = _IdArray.from_df(id_array_struct_dataframe)
+    result = Out(
+        df,
+        id=df.id,
+        name=df.elements.explode(lambda x: x.name),
+        age=df.elements.explode(lambda x: x.age),
+        person=df.elements.explode(),
+    )
+
+    values = collect_values(result)
+    assert [(v["id"], v["name"], v["age"]) for v in values] == [
+        (1, "Alice", 30),
+        (1, "Bob", 25),
+    ]
+
+
+def test_explode_computed_array(id_array_struct_dataframe):
+    """A computed (unnamed) array explodes without naming it first."""
+
+    class Out(BaseDataFrame):
+        id: Integer
+        n: Integer
+
+    df = _IdArray.from_df(id_array_struct_dataframe)
+    numbers = tsf.array(df.id, df.id + 1)
+    result = Out(df, id=df.id, n=numbers.explode())
+
+    assert [v["n"] for v in collect_values(result)] == [1, 2]
+
+
+def test_explode_access_outside_lambda_raises(id_array_struct_dataframe):
+    df = _IdArray.from_df(id_array_struct_dataframe)
+
+    with pytest.raises(ExplodeAccessError, match="explode\\(lambda x: x.id\\)"):
+        df.select(df.elements.explode().age)
+
+
+def test_explode_two_arrays_raises(spark):
+    class Two(BaseDataFrame):
+        a: TypedArrayType[Integer]
+        b: TypedArrayType[Integer]
+
+    df = Two.from_df(spark.createDataFrame([([1], [2])], "a array<int>, b array<int>"))
+
+    with pytest.raises(ExplodeAccessError, match="Only one array"):
+        df.select(df.a.explode(), df.b.explode())
 
 
 def test_bare_typed_array_type_no_error(spark):

@@ -1,5 +1,6 @@
 import warnings
-from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, overload
+from collections.abc import Callable
+from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
 import attrs
 import pyspark.sql.functions as F
@@ -12,7 +13,7 @@ if TYPE_CHECKING:
     from pyspark.sql.types import DataType
 
 from typespark._exceptions import UnnamedColumnError
-from typespark.columns._generator import Exploded
+from typespark.columns._generator import attach, explode_of
 from typespark.columns.columns import TypedColumn, _concrete_registry
 from typespark.columns.primitives import Decimal
 
@@ -159,7 +160,31 @@ class TypedArrayType[T: TypedColumn](TypedColumn[ArrayType]):
         name = f"{self._name}[{key}]" if self._name else str(key)
         return self._require_elem_type()._set_column(item, name)
 
-    def explode(self) -> T:
-        if self._name is None:
-            raise UnnamedColumnError(column_type=self.__class__, operation="explode")
-        return Exploded(parent=self, alias=self._name, elem_type=self._elem_type)  # type: ignore
+    @overload
+    def explode(self) -> T: ...
+    @overload
+    def explode[U: TypedColumn[Any]](self, access: Callable[[T], U]) -> U: ...
+
+    def explode(self, access: Callable[[T], Any] | None = None) -> Any:
+        """One row per array element.
+
+        Without ``access`` the result is the element itself. With ``access``,
+        the result is whatever ``access`` builds from the element, e.g.
+        ``df.areas.explode(lambda a: a.id)``. The access is deferred: the
+        element only exists once the explode has run, so any expression on it —
+        field access, casts, functions — must go inside ``access``.
+
+        Several ``explode()`` calls on the same array column share one explode.
+        """
+        generator = explode_of(self)
+        elem = self._require_elem_type()._set_column(F.col(generator.alias), generator.alias)
+        if access is None:
+            if self._name is not None:
+                object.__setattr__(elem, "_col", elem._col.alias(self._name))  # Circumventing frozen
+            return attach(elem, generator)
+        result = access(elem)
+        if not isinstance(result, TypedColumn):
+            raise TypeError(
+                f"explode access must return a typed column, got {type(result).__name__}"
+            )
+        return attach(result, generator)

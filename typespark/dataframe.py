@@ -27,15 +27,43 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import BooleanType, StructType, TimestampType
 
 from typespark._base import _Base
-from typespark._exceptions import LazyDataFrameError
+from typespark._exceptions import ExplodeAccessError, LazyDataFrameError
 from typespark.columns import TypedColumn, is_typed_column_type
-from typespark.columns._generator import DeferredColumn, Generator
+from typespark.columns._generator import ALIAS_PREFIX, Explode
 from typespark.columns._groups import _AggregateMixin, _GroupColumn
 from typespark.metadata import decimal, field, foreign_key, primary_key
 from typespark.utils import get_field_name
 
 
-def _dataframe_converter(df: BaseDataFrame | pyspark.sql.DataFrame):
+def _generators_of(cols: tuple[Any, ...]) -> list[Explode]:
+    """The explode the final columns depend on; at most one per projection.
+
+    A column built from an exploded element outside ``explode(access)`` lost its
+    link to the explode — ``df.a.explode().id`` — and only shows up as a
+    reference to the internal alias, so it's reported here instead of failing
+    later with an unresolved-column error.
+    """
+    generators: dict[int, Explode] = {}
+    for c in cols:
+        generator = getattr(c, "_generator", None)
+        if generator is not None:
+            generators[id(generator)] = generator
+        elif isinstance(c, TypedColumn) and ALIAS_PREFIX in str(c.to_spark()):
+            raise ExplodeAccessError(
+                f"{c!r} uses an exploded element outside explode(). Put the whole "
+                "expression in the access function, e.g. "
+                "`df.items.explode(lambda x: x.id)` instead of "
+                "`df.items.explode().id`."
+            )
+    if len(generators) > 1:
+        raise ExplodeAccessError(
+            "Only one array can be exploded per projection; got "
+            f"{len(generators)}. Explode them in separate steps."
+        )
+    return list(generators.values())
+
+
+def _dataframe_converter(df: "BaseDataFrame | pyspark.sql.DataFrame"):
     if isinstance(df, pyspark.sql.DataFrame):
         return df
     return df.to_df()
@@ -325,12 +353,7 @@ class BaseDataFrame(_DataFrameFields, _Base):
         """
         aggregates = [c for c in cols if isinstance(c, _AggregateMixin)]
         groups = [c for c in cols if isinstance(c, _GroupColumn)]
-        projections: set[Generator] = set()
-        for c in cols:
-            if isinstance(c, DeferredColumn):
-                projections.add(c.parent)
-            elif isinstance(c, Generator):
-                projections.add(c)
+        projections = _generators_of(cols)
 
         if (aggregates or groups) and projections:
             raise NotImplementedError(
@@ -345,39 +368,22 @@ class BaseDataFrame(_DataFrameFields, _Base):
                 *[a.to_spark() for a in aggregates]
             )
 
-        if len(projections) > 0:
-            projected_cols = [g.column_operation() for g in projections]
-            # Step 1: materialize generators next to the source columns. Source
-            # columns are passed through unaliased and unprojected so that any
-            # other expression in `cols` (calculated columns included) still
-            # resolves in step 2. A source column shadowed by a generator alias
-            # is dropped — the generator replaces it.
-            generator_aliases = {g._alias for g in projections}
-            passthrough = [
-                F.col(name)
-                for name in self._dataframe.columns
-                if name not in generator_aliases
-            ]
-            df = self._dataframe.select(*projected_cols, *passthrough)
-
-            # Step 2: select final materialized expressions
-            final_cols = [
-                c.col
-                if isinstance(c, DeferredColumn)
-                else F.col(c._alias)
-                if isinstance(c, Generator)
-                else c
-                for c in cols
-            ]
+        if projections:
+            (generator,) = projections
+            # Step 1: materialize the explode next to the source columns, which
+            # pass through unchanged so every other expression in `cols` still
+            # resolves in step 2. The explode's alias is unique, so it can't
+            # clash with a source column.
+            df = self._dataframe.select(
+                generator.column_operation(),
+                *[F.col(name) for name in self._dataframe.columns],
+            )
+            # Step 2: evaluate the final columns against the exploded rows.
             return df.select(
-                *[f.to_spark() if isinstance(f, TypedColumn) else f for f in final_cols]
+                *[c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
             )
 
-        # Resolve any bare Generator objects (e.g. explode without DeferredColumn access)
-        resolved = [
-            c.column_operation() if isinstance(c, Generator) else c for c in cols
-        ]
-        return self._project(*resolved)
+        return self._project(*cols)
 
     # ── User-facing select ───────────────────────────────────────────
 
