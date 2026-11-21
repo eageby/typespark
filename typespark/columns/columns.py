@@ -1,7 +1,8 @@
+import copy
 import functools
 from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
-__all__ = ["AliasedTypedColumn", "Bool", "TypedColumn"]
+__all__ = ["TypedColumn", "Bool"]
 
 import pyspark.sql
 import pyspark.sql.functions
@@ -48,7 +49,6 @@ _concrete_registry: dict[type[DataType], "type[TypedColumn]"] = {}
 
 class TypedColumn[T: DataType]:
     _col: pyspark.sql.Column
-    _name: str | None = None
     # Set on columns built by TypedArrayType.explode(); see columns/_generator.py.
     _generator: "Explode | None" = None
     _data_type: ClassVar[type[DataType] | None] = None
@@ -64,44 +64,39 @@ class TypedColumn[T: DataType]:
     def _cast_schema(cls) -> DataType | None:
         return cls._data_type() if cls._data_type is not None else None
 
-    def __hash__(self) -> int:
-        return hash(self._name)
+    # Identity hash: __eq__ builds a Bool column, so equal-hash lookups must
+    # never fall through to it.
+    __hash__ = object.__hash__
 
     def __init__(self, c: "pyspark.sql.Column | TypedColumn | Self"):  # pylint: disable=super-init-not-called
         col = c.to_spark() if isinstance(c, TypedColumn) else c
         schema = self.__class__._cast_schema()
         self._col = col.cast(schema) if schema is not None else col
-        if isinstance(c, TypedColumn):
-            self._name = c._name
 
     @classmethod
     def wrap(cls, c: pyspark.sql.Column) -> "Self":
         """Wrap a column without casting."""
         self = object.__new__(cls)
         object.__setattr__(self, "_col", c)  # Circumventing frozen
-        object.__setattr__(self, "_name", None)  # Circumventing frozen
         return self
 
-    def _set_name(self, name: str | None):
-        self._name = name
-        return self
+    def _with_col(self, col: pyspark.sql.Column) -> "Self":
+        """A copy of this column (same class, same explode link) over ``col``."""
+        new = copy.copy(self)
+        object.__setattr__(new, "_col", col)  # Circumventing frozen
+        return new
 
     def to_spark(self) -> pyspark.sql.Column:
         return self._col
 
-    @classmethod
-    def _set_column(cls, col: pyspark.sql.Column, name: str) -> "Self":
-        self = object.__new__(cls)
-        self._col = col
-        self._name = name
-        return self
-
     def __repr__(self):
-        return (
-            f"{self.__class__.__name__}<'{self._name}'>"
-            if self._name is not None
-            else f"{self.__class__.__name__}<>"
-        )
+        try:
+            expr = str(self._col)
+        except Exception:  # noqa: BLE001 — repr must not raise (e.g. no Spark session)
+            return f"{self.__class__.__name__}<>"
+        if expr.startswith("Column<") and expr.endswith(">"):
+            expr = expr[len("Column<") : -1]
+        return f"{self.__class__.__name__}<{expr}>"
 
     def group(self) -> Self:
         """Mark column as a group key for use in an aggregate DataFrame constructor.
@@ -155,12 +150,10 @@ class TypedColumn[T: DataType]:
         from typespark.columns.array import _column_class_for
 
         target = _column_class_for(dataType)
-        return target.wrap(self._col.cast(dataType))._set_name(self._name)  # type: ignore[return-value]
+        return target.wrap(self._col.cast(dataType))  # type: ignore[return-value]
 
     def alias(self, alias: str, **kwargs) -> "Self":
-        aliased = AliasedTypedColumn(self._col.alias(alias, **kwargs), alias, self._name)  # type: ignore[arg-type]
-        aliased._generator = self._generator
-        return aliased  # type: ignore[return-value]
+        return self._with_col(self._col.alias(alias, **kwargs))
 
     @functools.wraps(alias)
     def name(self, alias: str, **kwargs) -> "Self":
@@ -255,17 +248,6 @@ class TypedColumn[T: DataType]:
                 self._get_operand_column(upperBound),
             )
         )
-
-
-class AliasedTypedColumn(TypedColumn):
-    """When creating projected query plans we need to keep track of what has been aliased."""
-
-    original_name: str
-
-    def __init__(self, c: pyspark.sql.Column, name: str, original_name: str):
-        super().__init__(c)
-        self._name = name
-        self.original_name = original_name
 
 
 class Bool(TypedColumn[BooleanType]):

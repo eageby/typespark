@@ -416,13 +416,38 @@ class BaseDataFrame(_DataFrameFields, _Base):
         spark_cols = [c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
         return BaseDataFrame._wrap(self._dataframe.drop(*spark_cols))
 
-    def drop_duplicates(self, subset: list[TypedColumn] | None = None) -> Self:
-        cols = [c._name for c in subset] if subset is not None else None
-        return self.__class__._wrap(self._dataframe.drop_duplicates(cols))  # type: ignore[arg-type]
+    def _field_alias_of(self, column: TypedColumn, operation: str) -> str:
+        """The Spark name of the field of this frame that ``column`` refers to.
 
-    def dropDuplicates(self, subset: list[TypedColumn] | None = None) -> Self:
-        cols = [c._name for c in subset] if subset is not None else None
-        return self.__class__._wrap(self._dataframe.dropDuplicates(cols))  # type: ignore[arg-type]
+        Matched by expression, so a column taken from an earlier instance of the
+        same frame (before a ``filter``, say) still resolves.
+        """
+        target = str(column.to_spark())
+        for f in attrs.fields(self.__class__):
+            if not is_typed_column_type(f.type):
+                continue
+            if str(getattr(self, f.name).to_spark()) == target:
+                return get_field_name(f)
+        raise ValueError(
+            f"{column!r} is not a column of {self.__class__.__name__}. "
+            f"{operation} takes the frame's own columns; wrap an untyped frame "
+            "with Model.from_df(...) first."
+        )
+
+    def _subset_names(
+        self, subset: list[TypedColumn] | None, operation: str
+    ) -> list[str] | None:
+        if subset is None:
+            return None
+        return [self._field_alias_of(c, operation) for c in subset]
+
+    def drop_duplicates(self, subset: "list[TypedColumn] | None" = None) -> Self:
+        cols = self._subset_names(subset, "drop_duplicates")
+        return self.__class__._wrap(self._dataframe.drop_duplicates(cols))
+
+    def dropDuplicates(self, subset: "list[TypedColumn] | None" = None) -> Self:
+        cols = self._subset_names(subset, "dropDuplicates")
+        return self.__class__._wrap(self._dataframe.dropDuplicates(cols))
 
     def distinct(self) -> Self:
         return self.__class__._wrap(self._dataframe.distinct())
@@ -638,7 +663,9 @@ class BaseDataFrame(_DataFrameFields, _Base):
         self, eventTime: TypedColumn[TimestampType], delayThreshold: str
     ) -> Self:
         return self.__class__._wrap(
-            self.to_spark().withWatermark(eventTime._name, delayThreshold)  # type: ignore[arg-type]
+            self.to_spark().withWatermark(
+                self._field_alias_of(eventTime, "withWatermark"), delayThreshold
+            )
         )
 
     def show(self, n: int = 20, truncate: bool = True, vertical: bool = False) -> None:

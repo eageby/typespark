@@ -7,7 +7,6 @@ from pyspark.sql.functions import from_json, lit, struct
 from pyspark.sql.types import StringType, StructType
 
 from typespark._base import _Base
-from typespark._exceptions import UnnamedColumnError
 from typespark.columns import TypedColumn
 from typespark.columns.utils import is_typed_column_type
 from typespark.metadata import decimal, field, foreign_key, primary_key
@@ -23,15 +22,7 @@ class Struct(TypedColumn[StructType], _Base):
     def wrap(cls, c: Column) -> "Self":
         self = cls._build(c)
         object.__setattr__(self, "_col", c)  # Circumventing frozen
-        object.__setattr__(self, "_name", None)  # Circumventing frozen
         return self
-
-    @classmethod
-    def _set_column(cls, col: Column, name: str):
-        new = cls._build(col)
-        object.__setattr__(new, "_col", col)  # Circumventing frozen
-        object.__setattr__(new, "_name", name)  # Circumventing frozen
-        return new
 
     def __attrs_post_init__(self):
         metadata = attrs.fields_dict(self.__class__)
@@ -59,8 +50,4 @@ class Struct(TypedColumn[StructType], _Base):
     def from_json(
         cls, json: TypedColumn[StringType], options: dict[str, str] | None = None
     ) -> Self:
-        if json._name is None:
-            raise UnnamedColumnError(column_type=json.__class__, operation="from_json")
-        return cls._set_column(
-            from_json(json.to_spark(), cls.generate_schema(), options), json._name
-        )
+        return cls.wrap(from_json(json.to_spark(), cls.generate_schema(), options))

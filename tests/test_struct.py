@@ -1,9 +1,12 @@
+import datetime
 import json
 
 import pytest
 from pyspark.sql import Row, SparkSession
 from pyspark.sql import functions as F
 
+import typespark as ts
+import typespark.functions as tsf
 from tests.conftest import Person
 from tests.utils import collect_values
 from typespark import Int, Integer, MissingColumnError, String
@@ -238,18 +241,6 @@ def test_struct_wrap_sets_sub_columns(spark: SparkSession):
     assert isinstance(wrapped, Address)
     assert isinstance(wrapped.street, String)
     assert isinstance(wrapped.city, String)
-    assert wrapped._name is None
-
-
-def test_struct_wrap_name_is_none(spark: SparkSession):
-    class Point(Struct):
-        x: Int
-        y: Int
-
-    col = F.struct(F.lit(1).alias("x"), F.lit(2).alias("y"))
-    wrapped = Point.wrap(col)
-
-    assert wrapped._name is None
 
 
 def test_struct_null_uses_wrap(spark: SparkSession):
@@ -261,7 +252,6 @@ def test_struct_null_uses_wrap(spark: SparkSession):
 
     assert isinstance(null_col, Tag)
     assert isinstance(null_col.key, String)
-    assert null_col._name is None
 
 
 def test_struct_from_json(spark: SparkSession):
@@ -308,3 +298,46 @@ def test_missing_struct_subfield_error_points_at_struct_field(spark: SparkSessio
     msg = str(exc.value)
     assert "set a default for 'country'" not in msg
     assert "default on the struct field 'address'" in msg
+
+
+def test_from_json_on_unnamed_column(spark: SparkSession):
+    """from_json no longer needs a named source column."""
+
+    class Point(Struct):
+        x: Int
+        y: Int
+
+    df = spark.createDataFrame([('{"x": 1, "y": 2}',)], ["raw"])
+    parsed = Point.from_json(String.wrap(F.trim(F.col("raw"))))
+    values = df.select(parsed.x.to_spark().alias("x")).collect()
+    assert values[0]["x"] == 1
+
+
+def test_struct_aggregate_can_be_assigned_to_field(spark: SparkSession):
+    """Regression: aliasing a struct aggregate raised FrozenInstanceError."""
+
+    class Rank(Struct):
+        valid: ts.Bool
+        last_modified: ts.Timestamp
+
+    class Src(ts.DataFrame):
+        key: String
+        name: String
+        modified: ts.Timestamp
+
+    class Latest(ts.DataFrame):
+        key: String
+        rank: Rank
+
+    src = Src.create(
+        [
+            ("a", "x", datetime.datetime(2025, 1, 1)),
+            ("a", None, datetime.datetime(2025, 2, 1)),
+        ]
+    )
+    rank = Rank(valid=src.name.isNotNull(), last_modified=src.modified)
+    out = Latest(src, key=src.key.group(), rank=tsf.max(rank))
+
+    assert collect_values(out)[0]["rank"] == Row(
+        valid=True, last_modified=datetime.datetime(2025, 1, 1)
+    )

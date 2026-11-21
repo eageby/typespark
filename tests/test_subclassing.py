@@ -100,26 +100,25 @@ def test_base_typed_column_init_does_not_cast(spark):
 # ── Unnamed column guards ─────────────────────────────────────────────────────
 
 
-def test_unnamed_column_repr():
-    col = String(F.col("x"))
-    assert repr(col) == "String<>"
+def test_column_repr_shows_expression(spark):
+    assert repr(String.wrap(F.col("x"))) == "String<'x'>"
 
 
-def test_named_column_repr():
-    col = String._set_column(F.col("x"), "x")
-    assert repr(col) == "String<'x'>"
+def test_cast_returns_target_class(spark):
+    casted = String.wrap(F.col("x")).cast(IntegerType())
+    assert isinstance(casted, Integer)
 
 
-def test_unnamed_column_cast_preserves_no_name():
-    col = String(F.col("x"))
-    casted = col.cast(IntegerType())
-    assert casted._name is None
+def test_alias_keeps_column_class(spark):
+    aliased = String.wrap(F.col("x")).alias("y")
+    assert type(aliased) is String
+    assert str(aliased.to_spark()) == "Column<'x AS y'>"
 
 
-def test_unnamed_column_alias_sets_name():
-    col = String(F.col("x"))
-    aliased = col.alias("y")
-    assert aliased._name == "y"
+def test_unnamed_columns_hash_by_identity(spark):
+    a, b = String.wrap(F.col("x")), String.wrap(F.col("y"))
+    assert len({a, b}) == 2
+    assert a in {a}
 
 
 def test_explode_unnamed_needs_no_name():

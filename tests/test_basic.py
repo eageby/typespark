@@ -17,6 +17,7 @@ from typespark import (
 )
 from typespark.dataframe import BaseDataFrame
 from typespark.metadata import field
+import typespark.functions as tsf
 
 
 def test_wrap_dataframe(dataframe):
@@ -361,3 +362,48 @@ def test_with_column_accepts_spark_column(spark: SparkSession):
     df = Person.from_df(spark.createDataFrame([("Alice", 30)], ["name", "age"]))
     result = df.withColumn("age_next", df.age.to_spark() + 1)
     assert collect_column(result, "age_next") == [31]
+
+
+def test_drop_duplicates_subset_from_filtered_copy(spark: SparkSession):
+    """A column of an earlier instance of the same frame still resolves."""
+    data = [("Alice", 30), ("Alice", 25), ("Bob", 25)]
+    df = Person.from_df(spark.createDataFrame(data, ["name", "age"]))
+    adults = df.filter(df.age > 18)
+    result = adults.dropDuplicates(subset=[df.name])
+    assert len(collect_values(result)) == 2
+
+
+def test_drop_duplicates_subset_uses_field_alias(spark: SparkSession):
+    class Aliased(DataFrame):
+        name: String = field(df_alias="full_name")
+
+    df = Aliased.from_df(
+        spark.createDataFrame([("Alice",), ("Alice",)], ["full_name"])
+    )
+    assert len(collect_values(df.drop_duplicates(subset=[df.name]))) == 1
+
+
+def test_drop_duplicates_subset_computed_column_raises(spark: SparkSession):
+    df = Person.from_df(spark.createDataFrame([("Alice", 30)], ["name", "age"]))
+    with pytest.raises(ValueError, match="not a column of Person"):
+        df.dropDuplicates(subset=[df.age + 1])
+
+
+def test_drop_duplicates_subset_on_untyped_frame_raises(spark: SparkSession):
+    df = Person.from_df(spark.createDataFrame([("Alice", 30)], ["name", "age"]))
+    untyped = df.select(df.name, df.age)
+    with pytest.raises(ValueError, match="from_df"):
+        untyped.dropDuplicates(subset=[df.name])
+
+
+def test_with_watermark_computed_column_raises(spark: SparkSession):
+    class Dates(DataFrame):
+        date: Timestamp
+
+    df = Dates.from_df(
+        spark.createDataFrame(
+            [(datetime.datetime(2025, 1, 1),)], schema=Dates.generate_schema()
+        )
+    )
+    with pytest.raises(ValueError, match="not a column of Dates"):
+        df.withWatermark(Timestamp(tsf.current_timestamp()), "10 minutes")

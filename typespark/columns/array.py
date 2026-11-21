@@ -12,7 +12,6 @@ from typing_extensions import deprecated
 if TYPE_CHECKING:
     from pyspark.sql.types import DataType
 
-from typespark._exceptions import UnnamedColumnError
 from typespark.columns._generator import attach, explode_of
 from typespark.columns.columns import TypedColumn, _concrete_registry
 from typespark.columns.primitives import Decimal
@@ -106,8 +105,6 @@ class TypedArrayType[T: TypedColumn](TypedColumn[ArrayType]):
         )
         col = c.to_spark() if isinstance(c, TypedColumn) else c
         self._col = col.cast(ArrayType(_elem_data_type(elem, decimal)))
-        if isinstance(c, TypedColumn):
-            self._name = c._name
 
     @classmethod
     def _require_elem_type(cls) -> type[T]:
@@ -137,15 +134,8 @@ class TypedArrayType[T: TypedColumn](TypedColumn[ArrayType]):
         return cls.wrap(F.lit(None).cast(cls.generate_schema()))
 
     @classmethod
-    def from_json(
-        cls, json: "TypedColumn[StringType]", options: dict[str, str] | None = None
-    ) -> "Self":
-        if json._name is None:
-            raise UnnamedColumnError(column_type=json.__class__, operation="from_json")
-        return cls._set_column(
-            _spark_from_json(json.to_spark(), cls.generate_schema(), options),
-            json._name,
-        )
+    def from_json(cls, json: "TypedColumn[StringType]", options: dict[str, str] | None = None) -> "Self":
+        return cls.wrap(_spark_from_json(json.to_spark(), cls.generate_schema(), options))
 
     @classmethod
     def generate_schema(cls) -> ArrayType:
@@ -156,9 +146,7 @@ class TypedArrayType[T: TypedColumn](TypedColumn[ArrayType]):
         return ArrayType(_elem_data_type(cls._elem_type))
 
     def getItem(self, key: int) -> T:
-        item = self._col.getItem(key)
-        name = f"{self._name}[{key}]" if self._name else str(key)
-        return self._require_elem_type()._set_column(item, name)
+        return self._require_elem_type().wrap(self._col.getItem(key))
 
     @overload
     def explode(self) -> T: ...
@@ -177,10 +165,8 @@ class TypedArrayType[T: TypedColumn](TypedColumn[ArrayType]):
         Several ``explode()`` calls on the same array column share one explode.
         """
         generator = explode_of(self)
-        elem = self._require_elem_type()._set_column(F.col(generator.alias), generator.alias)
+        elem = self._require_elem_type().wrap(F.col(generator.alias))
         if access is None:
-            if self._name is not None:
-                object.__setattr__(elem, "_col", elem._col.alias(self._name))  # Circumventing frozen
             return attach(elem, generator)
         result = access(elem)
         if not isinstance(result, TypedColumn):

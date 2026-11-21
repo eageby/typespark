@@ -78,22 +78,12 @@ class _AggregateMixin:
     arithmetic and comparison ops work normally. ``_resolve`` detects
     them via ``isinstance(c, _AggregateMixin)``.
 
-    ``alias`` is overridden to preserve the dynamic subclass type — the default
-    ``TypedColumn.alias`` returns ``AliasedTypedColumn`` which loses the mixin
-    marker before ``_resolve`` can inspect it.
+    ``cast`` is overridden to keep the dynamic subclass type, so the aggregate
+    marker survives until ``_resolve`` inspects it.
     """
 
-    def alias(self, alias: str, **kwargs):
-        inst = object.__new__(type(self))
-        inst._col = self._col.alias(alias, **kwargs)  # type: ignore[attr-defined]
-        inst._name = alias  # type: ignore[attr-defined]
-        return inst
-
     def cast(self, dataType):
-        inst = object.__new__(type(self))
-        inst._col = self._col.cast(dataType)  # type: ignore[attr-defined]
-        inst._name = self._name  # type: ignore[attr-defined]
-        return inst
+        return self._with_col(self._col.cast(dataType))  # type: ignore[attr-defined]
 
     def to_spark(self) -> pyspark.sql.Column:
         return super().to_spark()  # type: ignore[misc]

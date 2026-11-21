@@ -1,5 +1,7 @@
 __all__ = [
-    "AliasedTypedColumn",
+    "TypedColumn",
+    "Bool",
+    "TypedArrayType",
     "ArrayOf",
     "Binary",
     "Bool",

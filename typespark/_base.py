@@ -140,7 +140,7 @@ class _Base:
                 object.__setattr__(
                     new,
                     field_name,
-                    unwrap_type(f.type)._set_column(column, field_alias),
+                    unwrap_type(f.type).wrap(column),
                 )
             elif f.default is not attrs.NOTHING:
                 default = f.default
@@ -172,8 +172,7 @@ class _Base:
                 object.__setattr__(
                     new,
                     field_name,
-                    # The converter pipeline ends in set_alias, so it's aliased.
-                    unwrap_type(f.type)._set_column(default.to_spark(), field_alias),
+                    unwrap_type(f.type).wrap(default.to_spark().alias(field_alias)),
                 )
             else:
                 raise MissingColumnError(

@@ -34,7 +34,7 @@ def test_array_explode(array_dataframe):
 
     df = DataClass.from_df(array_dataframe)
 
-    result = df.select(df.elements.explode())
+    result = df.select(df.elements.explode().alias("elements"))
     result_values = collect_values(result)
 
     assert len(result_values) == 4
@@ -237,11 +237,11 @@ def test_explode_function_in_access(id_array_struct_dataframe):
     assert [v["name"] for v in values] == ["ALICE", "BOB"]
 
 
-def test_explode_whole_element_keeps_array_name(id_array_struct_dataframe):
-    """Without access, the element keeps the source array's name."""
+def test_explode_whole_element_in_select(id_array_struct_dataframe):
+    """Without access the result is the element itself; select needs an alias."""
     df = _IdArray.from_df(id_array_struct_dataframe)
 
-    values = collect_values(df.select(df.elements.explode(), df.id))
+    values = collect_values(df.select(df.elements.explode().alias("elements"), df.id))
 
     assert [v["elements"] for v in values] == [
         Row(name="Alice", age=30),
@@ -400,7 +400,7 @@ def test_array_decimal_explode_and_get_item(decimal_strings):
         "1.2345"
     ]
 
-    exploded = raw.select(amounts.explode())
+    exploded = raw.select(amounts.explode().alias("flat"))
     assert exploded.to_df().schema["flat"].dataType == DecimalType(18, 4)
     assert [str(v) for v in collect_column(exploded, "flat")] == ["1.2345", "2.5000"]
 
@@ -411,5 +411,5 @@ def test_cast_to_array_decimal_keeps_element_type(decimal_strings):
 
     assert isinstance(amounts, TypedArrayType)
     assert isinstance(amounts.getItem(0), ts.Decimal)
-    exploded = raw.select(amounts.explode())
+    exploded = raw.select(amounts.explode().alias("flat"))
     assert [str(v) for v in collect_column(exploded, "flat")] == ["1.2345", "2.5000"]

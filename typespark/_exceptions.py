@@ -1,13 +1,4 @@
-class UnnamedColumnError(ValueError):
-    def __init__(self, *, column_type: type, operation: str):
-        self.column_type = column_type
-        self.operation = operation
-
-        msg = (
-            f"Cannot call '{operation}' on an unnamed {column_type.__name__} column. "
-            f"Use a column from a typespark DataFrame, or call ._set_name() to assign a name."
-        )
-        super().__init__(msg)
+from typespark.columns.columns import TypedColumn
 
 
 class MissingColumnError(ValueError):

@@ -120,7 +120,10 @@ def test_alias_recorded():
 
 def test_columns_accessible():
     t = Person.lazy("t")
-    assert {c._name for c in t.columns} == {"name", "age"}
+    assert {str(c.to_spark()) for c in t.columns} == {
+        "Column<'t.name'>",
+        "Column<'t.age'>",
+    }
 
 
 # ── Nested struct sub-fields ────────────────────────────────────────────
