@@ -141,7 +141,7 @@ if TYPE_CHECKING:
     class _FieldsModel: ...
 
     class _DataFrameFields(_FieldsModel):
-        df: InitVar[pyspark.sql.DataFrame | BaseDataFrame]
+        df: InitVar[pyspark.sql.DataFrame | DataFrame]
         _dataframe: pyspark.sql.DataFrame = _spec(init=False)
         _alias: str | None = _spec(init=False, default=None)
 else:
@@ -328,7 +328,7 @@ class DataFrame(_DataFrameFields, _Base):
     # ── Internal projection ─────────────────────────────────────────
 
     def _project(
-        self, *cols: str | pyspark.sql.Column | Column[DataType]
+        self, *cols: str | pyspark.sql.Column | Column[Any]
     ) -> pyspark.sql.DataFrame:
         """Pure column projection: convert TypedColumns to Spark columns and select.
 
@@ -340,7 +340,7 @@ class DataFrame(_DataFrameFields, _Base):
         )
 
     def _resolve(
-        self, *cols: str | pyspark.sql.Column | Column[DataType]
+        self, *cols: str | pyspark.sql.Column | Column[Any]
     ) -> pyspark.sql.DataFrame:
         """Resolve columns (including groups, deferred) into a raw Spark DataFrame.
 
@@ -387,7 +387,7 @@ class DataFrame(_DataFrameFields, _Base):
 
     # ── User-facing select ───────────────────────────────────────────
 
-    def select(self, *cols: str | pyspark.sql.Column | Column[DataType]) -> DataFrame:
+    def select(self, *cols: str | pyspark.sql.Column | Column[Any]) -> DataFrame:
         """Project a set of columns, returning a new untyped ``DataFrame``.
 
         Beyond standard column projection, ``select`` handles two TypeSpark-specific
@@ -492,13 +492,11 @@ class DataFrame(_DataFrameFields, _Base):
             self._dataframe.withColumn(tmp, cond).filter(F.col(tmp)).drop(tmp)
         )
 
-    def orderBy(
-        self, *cols: Column[DataType] | pyspark.sql.Column, **kwargs: Any
-    ) -> Self:
+    def orderBy(self, *cols: Column[Any] | pyspark.sql.Column, **kwargs: Any) -> Self:
         spark_cols = [c.to_spark() if isinstance(c, Column) else c for c in cols]
         return self.__class__._wrap(self._dataframe.orderBy(*spark_cols, **kwargs))
 
-    def sort(self, *cols: Column[DataType] | pyspark.sql.Column, **kwargs: Any) -> Self:
+    def sort(self, *cols: Column[Any] | pyspark.sql.Column, **kwargs: Any) -> Self:
         spark_cols = [c.to_spark() if isinstance(c, Column) else c for c in cols]
         return self.__class__._wrap(self._dataframe.sort(*spark_cols, **kwargs))
 
@@ -509,7 +507,7 @@ class DataFrame(_DataFrameFields, _Base):
         return self.__class__._wrap(self._dataframe.coalesce(numPartitions))
 
     def repartition(
-        self, numPartitions: int, *cols: Column[DataType] | pyspark.sql.Column
+        self, numPartitions: int, *cols: Column[Any] | pyspark.sql.Column
     ) -> Self:
         spark_cols = [c.to_spark() if isinstance(c, Column) else c for c in cols]
         return self.__class__._wrap(
