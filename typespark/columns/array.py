@@ -1,6 +1,6 @@
 import warnings
 from collections.abc import Callable
-from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Self, cast, overload
 
 import attrs
 import pyspark.sql
@@ -62,7 +62,8 @@ def _array_of[T: Column](elem_type: type[T]) -> "type[Array[T]]":
 
 
 class Array[T: Column](Column[ArrayType]):
-    _elem_type: ClassVar[type[T] | None] = None
+    # ClassVar can't hold a type variable; _require_elem_type() restores T.
+    _elem_type: ClassVar[type[Column[Any]] | None] = None
 
     if not TYPE_CHECKING:
 
