@@ -251,7 +251,7 @@ def test_from_df_missing_col_with_default(dataframe):
     class ExtendedPerson(BaseDataFrame):
         name: String
         age: Int
-        surname: String = field(default=String("Doe"))
+        surname: String = field(default="Doe")
 
     df = ExtendedPerson.from_df(dataframe)
 
@@ -264,7 +264,7 @@ def test_from_df_default_any_order(dataframe):
 
     class Reordered(BaseDataFrame):
         name: String
-        surname: String = field(default=String("Doe"))
+        surname: String = field(default="Doe")
         age: Int
 
     df = Reordered.from_df(dataframe)
@@ -305,7 +305,7 @@ def test_factory_default_not_used_when_column_exists(dataframe):
 
 def test_default_not_used_when_column_exists(dataframe):
     class P(BaseDataFrame):
-        name: String = field(default=String("Doe"))
+        name: String = field(default="Doe")
         age: Int
 
     df = P.from_df(dataframe)

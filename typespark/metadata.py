@@ -3,10 +3,12 @@
 # mypy: disable-error-code="literal-required"
 import datetime
 import decimal as _decimal
+import warnings
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, TypedDict, Unpack, overload
 
 import attrs
+from typing_extensions import deprecated
 
 if TYPE_CHECKING:
     from typespark import _default_types as _dt
@@ -60,11 +62,13 @@ class LiteralDefault:
     value: Any
 
 
-def _default_kwargs(default: Any, factory: Any) -> dict[str, Any]:
+def _default_kwargs(default: Any, factory: Any, converter: Any) -> dict[str, Any]:
     """Map ``ts.field``'s ``default``/``factory`` onto ``attrs.field`` kwargs.
 
     - ``default``: a literal or ``None`` is wrapped in ``LiteralDefault``;
       anything else (a ``TypedColumn``, an ``attrs.Factory``) passes through.
+      A ``TypedColumn`` default is deprecated, with or without a converter
+      (removed in 2.0); use ``factory=`` for column expressions.
     - ``factory``: a callable is passed as attrs ``factory``; an
       ``attrs.Factory`` is passed as attrs ``default`` so ``takes_self`` works.
     """
@@ -78,7 +82,21 @@ def _default_kwargs(default: Any, factory: Any) -> dict[str, Any]:
         return {}
     if default is None or isinstance(default, _LITERAL_TYPES):
         return {"default": LiteralDefault(default)}
+    if _is_column(default):
+        warnings.warn(
+            "A column default (default=<Column>) is deprecated and removed in "
+            "typespark 2.0. Use default=<literal> for a constant, or "
+            "factory=lambda: <column> for a column expression.",
+            DeprecationWarning,
+            stacklevel=3,  # the ts.field / ts.decimal call in the model
+        )
     return {"default": default}
+
+
+def _is_column(value: Any) -> bool:
+    from typespark.columns.columns import TypedColumn  # runtime import: avoid a cycle
+
+    return isinstance(value, TypedColumn)
 
 
 @overload
@@ -261,6 +279,9 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
+@deprecated(
+    "A column default is deprecated and removed in 2.0: use default=<literal> or factory=lambda: <column>."
+)
 def field[C: "TypedColumn[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
@@ -416,7 +437,7 @@ def field(
 
     return attrs.field(
         metadata=md,
-        **_default_kwargs(default, factory),
+        **_default_kwargs(default, factory, converter),
         converter=converter,
         **kwargs,
     )
@@ -557,6 +578,9 @@ def decimal[C: "TypedColumn[Any]"](
 
 
 @overload
+@deprecated(
+    "A column default is deprecated and removed in 2.0: use default=<literal> or factory=lambda: <column>."
+)
 def decimal[C: "TypedColumn[Any]"](
     precision: int,
     scale: int,
@@ -626,7 +650,7 @@ def decimal(
     } | dict(metadata)
     return attrs.field(
         metadata=md,
-        **_default_kwargs(default, factory),
+        **_default_kwargs(default, factory, converter),
         converter=converter,
         **kwargs,
     )

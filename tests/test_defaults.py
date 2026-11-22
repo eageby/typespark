@@ -84,14 +84,24 @@ def test_struct_constructor_applies_literal_default(spark):
     assert row.a.zip is None
 
 
-def test_typed_column_default_still_supported(spark):
-    class Legacy(ts.DataFrame):
-        name: ts.String
-        surname: ts.String = ts.field(default=ts.String("Doe"))
+def test_column_default_still_works_but_is_deprecated(spark):
+    with pytest.warns(DeprecationWarning, match="removed in typespark 2.0"):
+
+        class Legacy(ts.DataFrame):
+            name: ts.String
+            surname: ts.String = ts.field(default=ts.String("Doe"))
 
     df = Legacy.from_df(spark.createDataFrame([("Ada",)], "name string"))
 
     assert df.to_df().collect()[0].surname == "Doe"
+
+
+def test_column_default_with_converter_is_deprecated():
+    """A converter doesn't make a column default acceptable: use factory=."""
+    with pytest.warns(DeprecationWarning, match="removed in typespark 2.0"):
+
+        class Converted(ts.DataFrame):
+            n: ts.Integer = ts.field(converter=lambda x: x + 1, default=ts.Integer(1))
 
 
 def test_factory_accepts_attrs_factory_with_takes_self(spark):
