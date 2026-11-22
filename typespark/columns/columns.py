@@ -278,3 +278,10 @@ class Bool(Column[BooleanType]):
 
 def _unwrap(other: object) -> Any:
     return other._col if isinstance(other, Column) else other  # type: ignore[union-attr]
+
+
+def _lit_bool(other: object) -> Any:
+    """Like _unwrap, but a Python bool becomes F.lit(bool) (Spark 3.5 needs it)."""
+    if isinstance(other, bool):
+        return pyspark.sql.functions.lit(other)
+    return _unwrap(other)

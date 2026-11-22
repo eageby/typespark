@@ -6,6 +6,7 @@ import sys
 os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
 os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
+import pyspark as _pyspark
 import pyspark.sql
 import pytest
 from pyspark.sql import Row, SparkSession, types

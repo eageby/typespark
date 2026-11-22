@@ -3,6 +3,7 @@ from typing import cast
 import pyspark
 import pyspark.sql
 
+from .._exceptions import UnsupportedSparkFeatureError
 from ..columns import Column
 
 

@@ -42,6 +42,7 @@ from typespark._exceptions import (
     InvalidLiteralDefaultError,
     LazyDataFrameError,
     MissingColumnError,
+    UnsupportedSparkFeatureError,
 )
 from typespark.columns import Array, Column
 from typespark.columns.primitives import (
