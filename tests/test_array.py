@@ -231,7 +231,7 @@ def test_explode_function_in_access(id_array_struct_dataframe):
     df = _IdArray.from_df(id_array_struct_dataframe)
 
     values = collect_values(
-        df.select(df.elements.explode(lambda x: tsf.upper(x.name)).alias("name"))
+        df.select(df.elements.explode(lambda x: tsf.upper(x.name_)).alias("name"))
     )
 
     assert [v["name"] for v in values] == ["ALICE", "BOB"]
@@ -277,7 +277,7 @@ def test_explode_mixed_accesses_share_one_explode(id_array_struct_dataframe):
     result = Out(
         df,
         id=df.id,
-        name=df.elements.explode(lambda x: x.name),
+        name=df.elements.explode(lambda x: x.name_),
         age=df.elements.explode(lambda x: x.age),
         person=df.elements.explode(),
     )

@@ -478,6 +478,20 @@ def decimal[C: "Column[Any]"](
 
 
 @overload
+def decimal[C: "Column[Any]"](  # type: ignore[overload-overlap]  # pyright: ignore[reportOverlappingOverload]
+    precision: int,
+    scale: int,
+    df_alias: str | None = None,
+    nullable: bool | None = None,
+    metadata: Mapping[Any, Any] = {},
+    *,
+    converter: "Callable[[_dt.IntDefault], C]",
+    default: int,
+    **kwargs: Unpack[AttrsFieldKwargs],
+) -> "C": ...
+
+
+@overload
 def decimal[C: "Column[Any]"](
     precision: int,
     scale: int,
