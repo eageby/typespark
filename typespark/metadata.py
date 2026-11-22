@@ -12,7 +12,7 @@ from typing_extensions import deprecated
 
 if TYPE_CHECKING:
     from typespark import _default_types as _dt
-    from typespark.columns.columns import TypedColumn
+    from typespark.columns.columns import Column
     from typespark.columns.primitives import Date
     from typespark.columns.primitives import Decimal as DecimalColumn
 
@@ -66,9 +66,7 @@ def _default_kwargs(default: Any, factory: Any, converter: Any) -> dict[str, Any
     """Map ``ts.field``'s ``default``/``factory`` onto ``attrs.field`` kwargs.
 
     - ``default``: a literal or ``None`` is wrapped in ``LiteralDefault``;
-      anything else (a ``TypedColumn``, an ``attrs.Factory``) passes through.
-      A ``TypedColumn`` default is deprecated, with or without a converter
-      (removed in 2.0); use ``factory=`` for column expressions.
+      anything else (a ``Column``, an ``attrs.Factory``) passes through.
     - ``factory``: a callable is passed as attrs ``factory``; an
       ``attrs.Factory`` is passed as attrs ``default`` so ``takes_self`` works.
     """
@@ -100,7 +98,7 @@ def _is_column(value: Any) -> bool:
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -114,7 +112,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](  # type: ignore[overload-overlap]  # pyright: ignore[reportOverlappingOverload]
+def field[C: "Column[Any]"](  # type: ignore[overload-overlap]  # pyright: ignore[reportOverlappingOverload]
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -128,7 +126,7 @@ def field[C: "TypedColumn[Any]"](  # type: ignore[overload-overlap]  # pyright: 
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -142,7 +140,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -156,7 +154,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -170,7 +168,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -184,7 +182,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -198,7 +196,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -212,7 +210,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[I, C: "TypedColumn[Any]"](
+def field[I, C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -226,7 +224,7 @@ def field[I, C: "TypedColumn[Any]"](
 
 
 @overload
-def field[I, C: "TypedColumn[Any]"](
+def field[I, C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -240,7 +238,7 @@ def field[I, C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -253,7 +251,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -266,7 +264,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -279,10 +277,7 @@ def field[C: "TypedColumn[Any]"](
 
 
 @overload
-@deprecated(
-    "A column default is deprecated and removed in 2.0: use default=<literal> or factory=lambda: <column>."
-)
-def field[C: "TypedColumn[Any]"](
+def field[C: "Column[Any]"](
     df_alias: str | None = None,
     nullable: bool | None = None,
     is_primary_key: bool | None = None,
@@ -425,7 +420,7 @@ def field(
 
     ``default`` takes a literal or ``None``; it is turned into a column of the
     field's annotated type (e.g. ``default=None`` on a ``ts.String`` is a null
-    string column). ``factory`` takes a callable returning a ``TypedColumn``,
+    string column). ``factory`` takes a callable returning a ``Column``,
     or an ``attrs.Factory`` (for ``takes_self=True``).
     """
     md = {
@@ -469,7 +464,7 @@ def foreign_key(
 
 
 @overload
-def decimal[C: "TypedColumn[Any]"](
+def decimal[C: "Column[Any]"](
     precision: int,
     scale: int,
     df_alias: str | None = None,
@@ -483,21 +478,7 @@ def decimal[C: "TypedColumn[Any]"](
 
 
 @overload
-def decimal[C: "TypedColumn[Any]"](  # type: ignore[overload-overlap]  # pyright: ignore[reportOverlappingOverload]
-    precision: int,
-    scale: int,
-    df_alias: str | None = None,
-    nullable: bool | None = None,
-    metadata: Mapping[Any, Any] = {},
-    *,
-    converter: "Callable[[_dt.IntDefault], C]",
-    default: int,
-    **kwargs: Unpack[AttrsFieldKwargs],
-) -> "C": ...
-
-
-@overload
-def decimal[C: "TypedColumn[Any]"](
+def decimal[C: "Column[Any]"](
     precision: int,
     scale: int,
     df_alias: str | None = None,
@@ -511,7 +492,7 @@ def decimal[C: "TypedColumn[Any]"](
 
 
 @overload
-def decimal[I, C: "TypedColumn[Any]"](
+def decimal[I, C: "Column[Any]"](
     precision: int,
     scale: int,
     df_alias: str | None = None,
@@ -525,7 +506,7 @@ def decimal[I, C: "TypedColumn[Any]"](
 
 
 @overload
-def decimal[I, C: "TypedColumn[Any]"](
+def decimal[I, C: "Column[Any]"](
     precision: int,
     scale: int,
     df_alias: str | None = None,
@@ -539,7 +520,7 @@ def decimal[I, C: "TypedColumn[Any]"](
 
 
 @overload
-def decimal[C: "TypedColumn[Any]"](
+def decimal[C: "Column[Any]"](
     precision: int,
     scale: int,
     df_alias: str | None = None,
@@ -552,7 +533,7 @@ def decimal[C: "TypedColumn[Any]"](
 
 
 @overload
-def decimal[C: "TypedColumn[Any]"](
+def decimal[C: "Column[Any]"](
     precision: int,
     scale: int,
     df_alias: str | None = None,
@@ -565,7 +546,7 @@ def decimal[C: "TypedColumn[Any]"](
 
 
 @overload
-def decimal[C: "TypedColumn[Any]"](
+def decimal[C: "Column[Any]"](
     precision: int,
     scale: int,
     df_alias: str | None = None,
@@ -578,10 +559,7 @@ def decimal[C: "TypedColumn[Any]"](
 
 
 @overload
-@deprecated(
-    "A column default is deprecated and removed in 2.0: use default=<literal> or factory=lambda: <column>."
-)
-def decimal[C: "TypedColumn[Any]"](
+def decimal[C: "Column[Any]"](
     precision: int,
     scale: int,
     df_alias: str | None = None,

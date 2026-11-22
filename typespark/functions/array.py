@@ -1,7 +1,7 @@
 import pyspark.sql.functions as F
 
 import typespark
-from typespark.columns.array import TypedArrayType as _TAT
+from typespark.columns.array import Array as _TAT
 from typespark.columns.array import _array_of
 from typespark.functions._utils import _require_spark
 
@@ -65,7 +65,7 @@ def array_except[A: _TAT](col1: A, col2: A) -> A:
     return col1.__class__.wrap(F.array_except(col1.to_spark(), col2.to_spark()))  # type: ignore
 
 
-def array_insert[T: typespark.TypedColumn](
+def array_insert[T: typespark.Column](
     arr: typespark.Array[T], pos: typespark.Integer | int, value: T
 ) -> typespark.Array[T]:
     """Inserts `value` into array `arr` at position `pos` (1-based). Negative positions count from the end.
@@ -75,7 +75,7 @@ def array_insert[T: typespark.TypedColumn](
     return arr.__class__.wrap(  # type: ignore
         F.array_insert(
             arr.to_spark(),
-            pos.to_spark() if isinstance(pos, typespark.TypedColumn) else pos,
+            pos.to_spark() if isinstance(pos, typespark.Column) else pos,
             value.to_spark(),
         ),
     )
@@ -104,7 +104,7 @@ def array_join(
     )
 
 
-def array_max[T: typespark.TypedColumn](col: typespark.Array[T]) -> T:
+def array_max[T: typespark.Column](col: typespark.Array[T]) -> T:
     """Returns the maximum element in array `col`.
 
     Wrapper for :func:`pyspark.sql.functions.array_max`.
@@ -113,7 +113,7 @@ def array_max[T: typespark.TypedColumn](col: typespark.Array[T]) -> T:
     return elem_cls.wrap(F.array_max(col.to_spark()))  # type: ignore
 
 
-def array_min[T: typespark.TypedColumn](col: typespark.Array[T]) -> T:
+def array_min[T: typespark.Column](col: typespark.Array[T]) -> T:
     """Returns the minimum element in array `col`.
 
     Wrapper for :func:`pyspark.sql.functions.array_min`.
@@ -122,7 +122,7 @@ def array_min[T: typespark.TypedColumn](col: typespark.Array[T]) -> T:
     return elem_cls.wrap(F.array_min(col.to_spark()))  # type: ignore
 
 
-def array_position[T: typespark.TypedColumn](
+def array_position[T: typespark.Column](
     col: typespark.Array[T], value: T
 ) -> typespark.Long:
     """Returns the 1-based position of the first occurrence of `value` in array `col`, or 0 if not found.
@@ -134,7 +134,7 @@ def array_position[T: typespark.TypedColumn](
     return typespark.Long.wrap(F.array_position(col.to_spark(), value.to_spark()))
 
 
-def array_prepend[T: typespark.TypedColumn](
+def array_prepend[T: typespark.Column](
     col: typespark.Array[T], value: T
 ) -> typespark.Array[T]:
     """Prepends `value` to the beginning of array `col`.
@@ -144,7 +144,7 @@ def array_prepend[T: typespark.TypedColumn](
     return col.__class__.wrap(F.array_prepend(col.to_spark(), value.to_spark()))  # type: ignore
 
 
-def array_remove[T: typespark.TypedColumn](
+def array_remove[T: typespark.Column](
     col: typespark.Array[T], element: T
 ) -> typespark.Array[T]:
     """Removes all occurrences of `element` from array `col`.
@@ -156,7 +156,7 @@ def array_remove[T: typespark.TypedColumn](
     return col.__class__.wrap(F.array_remove(col.to_spark(), element.to_spark()))  # type: ignore
 
 
-def array_repeat[T: typespark.TypedColumn](
+def array_repeat[T: typespark.Column](
     col: T, count: typespark.Integer | int
 ) -> typespark.Array[T]:
     """Returns an array containing `col` repeated `count` times.
@@ -166,12 +166,12 @@ def array_repeat[T: typespark.TypedColumn](
     return _array_of(col.__class__).wrap(
         F.array_repeat(
             col.to_spark(),
-            count.to_spark() if isinstance(count, typespark.TypedColumn) else count,
+            count.to_spark() if isinstance(count, typespark.Column) else count,
         )
     )
 
 
-def array_size[T: typespark.TypedColumn](col: typespark.Array[T]) -> typespark.Int:
+def array_size[T: typespark.Column](col: typespark.Array[T]) -> typespark.Int:
     """Returns the number of elements in array `col`, or -1 for null.
 
     Wrapper for :func:`pyspark.sql.functions.array_size`.
@@ -219,7 +219,7 @@ def cardinality(col: typespark.Array) -> typespark.Int:
     return typespark.Int.wrap(F.cardinality(col.to_spark()))
 
 
-def element_at[T: typespark.TypedColumn](
+def element_at[T: typespark.Column](
     col: typespark.Array[T], extraction: typespark.Integer | int
 ) -> T:
     """Returns the element at position `extraction` in array `col` (1-based; negative counts from end).
@@ -231,13 +231,13 @@ def element_at[T: typespark.TypedColumn](
         F.element_at(
             col.to_spark(),
             extraction.to_spark()
-            if isinstance(extraction, typespark.TypedColumn)
+            if isinstance(extraction, typespark.Column)
             else extraction,
         )
     )
 
 
-def try_element_at[T: typespark.TypedColumn](
+def try_element_at[T: typespark.Column](
     col: typespark.Array[T], extraction: typespark.Integer | int
 ) -> T:
     """Returns the element at position `extraction` in array `col` (1-based; negative counts from end).
@@ -250,13 +250,13 @@ def try_element_at[T: typespark.TypedColumn](
         F.try_element_at(
             col.to_spark(),
             extraction.to_spark()
-            if isinstance(extraction, typespark.TypedColumn)
+            if isinstance(extraction, typespark.Column)
             else F.lit(extraction),
         )
     )
 
 
-def explode[T: typespark.TypedColumn](col: typespark.Array[T]) -> T:
+def explode[T: typespark.Column](col: typespark.Array[T]) -> T:
     """Explodes array `col` into separate rows. Rows with null or empty arrays are dropped.
 
     Wrapper for :func:`pyspark.sql.functions.explode`.
@@ -265,7 +265,7 @@ def explode[T: typespark.TypedColumn](col: typespark.Array[T]) -> T:
     return elem_cls.wrap(F.explode(col.to_spark()))  # type: ignore
 
 
-def explode_outer[T: typespark.TypedColumn](col: typespark.Array[T]) -> T:
+def explode_outer[T: typespark.Column](col: typespark.Array[T]) -> T:
     """Explodes array `col` into separate rows, preserving null/empty arrays as a single null row.
 
     Wrapper for :func:`pyspark.sql.functions.explode_outer`.
@@ -274,7 +274,7 @@ def explode_outer[T: typespark.TypedColumn](col: typespark.Array[T]) -> T:
     return elem_cls.wrap(F.explode_outer(col.to_spark()))  # type: ignore
 
 
-def flatten[T: typespark.TypedColumn](
+def flatten[T: typespark.Column](
     col: typespark.Array[typespark.Array[T]],
 ) -> typespark.Array[T]:
     """Flattens a nested array `col` into a single-level array.
@@ -283,11 +283,11 @@ def flatten[T: typespark.TypedColumn](
     """
     inner = col._require_elem_type()
     elem = inner._elem_type if issubclass(inner, _TAT) else None
-    result_cls = _array_of(elem) if elem is not None else typespark.TypedArrayType
+    result_cls = _array_of(elem) if elem is not None else typespark.Array
     return result_cls.wrap(F.flatten(col.to_spark()))  # type: ignore
 
 
-def sequence[T: typespark.TypedColumn](
+def sequence[T: typespark.Column](
     start: T, stop: T, step: T | None = None
 ) -> typespark.Array[T]:
     """Generates an array of values from `start` to `stop` (inclusive), incrementing by `step`.
@@ -331,8 +331,8 @@ def slice[A: _TAT](
     return col.__class__.wrap(  # type: ignore
         F.slice(
             col.to_spark(),
-            start.to_spark() if isinstance(start, typespark.TypedColumn) else start,
-            length.to_spark() if isinstance(length, typespark.TypedColumn) else length,
+            start.to_spark() if isinstance(start, typespark.Column) else start,
+            length.to_spark() if isinstance(length, typespark.Column) else length,
         ),
     )
 

@@ -1,7 +1,7 @@
 """Verify that operator return types match actual Spark schema types.
 
 Uses check_op_types() which asserts both:
-  - the TypedColumn wrapper class (via _data_type) matches the Spark schema type
+  - the Column wrapper class (via _data_type) matches the Spark schema type
   - catching annotation lies AND Spark version changes in one call
 
 If Spark changes type promotion rules these tests will fail.
@@ -13,8 +13,8 @@ import decimal
 import pytest
 from pyspark.sql import functions as F
 
-from typespark import BaseDataFrame
-from typespark.columns.columns import Bool, TypedColumn
+from typespark import DataFrame
+from typespark.columns.columns import Bool, Column
 from typespark.columns.primitives import (
     Binary,
     Date,
@@ -32,7 +32,7 @@ from typespark.columns.primitives import (
 # ---------------------------------------------------------------------------
 
 
-def check_op_types(df, col: TypedColumn) -> None:
+def check_op_types(df, col: Column) -> None:
     """Assert col's Python class _data_type matches the actual Spark result schema type.
 
     Fails if:
@@ -42,7 +42,7 @@ def check_op_types(df, col: TypedColumn) -> None:
     expected = type(col)._data_type
     assert expected is not None, (
         f"{type(col).__name__} has no _data_type — "
-        "use TypedColumn for intentionally untyped ops"
+        "use Column for intentionally untyped ops"
     )
     actual = type(df.select(col.alias("v")).schema["v"].dataType)
     assert actual is expected, (
@@ -56,52 +56,52 @@ def check_op_types(df, col: TypedColumn) -> None:
 # ---------------------------------------------------------------------------
 
 
-class IntFrame(BaseDataFrame):
+class IntFrame(DataFrame):
     a: Integer
     b: Integer
 
 
-class LongFrame(BaseDataFrame):
+class LongFrame(DataFrame):
     a: Long
     b: Long
 
 
-class FloatFrame(BaseDataFrame):
+class FloatFrame(DataFrame):
     a: Float
     b: Float
 
 
-class DoubleFrame(BaseDataFrame):
+class DoubleFrame(DataFrame):
     a: Double
     b: Double
 
 
-class DecimalFrame(BaseDataFrame):
+class DecimalFrame(DataFrame):
     a: Decimal
     b: Decimal
 
 
-class BoolFrame(BaseDataFrame):
+class BoolFrame(DataFrame):
     a: Bool
     b: Bool
 
 
-class StringFrame(BaseDataFrame):
+class StringFrame(DataFrame):
     a: String
     b: String
 
 
-class DateFrame(BaseDataFrame):
+class DateFrame(DataFrame):
     a: Date
     b: Date
 
 
-class TimestampFrame(BaseDataFrame):
+class TimestampFrame(DataFrame):
     a: Timestamp
     b: Timestamp
 
 
-class BinaryFrame(BaseDataFrame):
+class BinaryFrame(DataFrame):
     a: Binary
     b: Binary
 

@@ -6,19 +6,19 @@ from pyspark.sql import Row
 from tests.conftest import Person
 from tests.utils import collect_values
 from typespark import Int, Integer, String
-from typespark.columns.array import TypedArrayType
+from typespark.columns.array import Array
 from typespark.columns.struct import Struct
-from typespark.dataframe import BaseDataFrame
+from typespark.dataframe import DataFrame
 from typespark.metadata import field
 
 
-class WithDefault(BaseDataFrame):
+class WithDefault(DataFrame):
     name: String
     surname: String = field(factory=lambda: String("Doe"))
     age: Int
 
 
-class Derived(BaseDataFrame):
+class Derived(DataFrame):
     name: String
     age: Int
     next_age: Int = field(
@@ -26,7 +26,7 @@ class Derived(BaseDataFrame):
     )
 
 
-class Aliased(BaseDataFrame):
+class Aliased(DataFrame):
     name_: String = field(df_alias="name")
     age: Int
 
@@ -36,10 +36,10 @@ class Member(Struct):
     age: Integer
 
 
-class Team(BaseDataFrame):
+class Team(DataFrame):
     id: Integer
     lead: Member
-    members: TypedArrayType[Member]
+    members: Array[Member]
 
 
 def test_create_from_tuples(spark):

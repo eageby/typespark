@@ -10,9 +10,9 @@ from pyspark.sql.types import ArrayType, DataType, DecimalType
 from typespark import metadata
 from typespark._exceptions import InvalidLiteralDefaultError
 from typespark.columns import (
+    Array,
+    Column,
     Decimal,
-    TypedArrayType,
-    TypedColumn,
     is_typed_column_type,
 )
 from typespark.utils import get_field_name, unwrap_type
@@ -33,7 +33,7 @@ def pipe_tranformers(*transformers: FieldTransformer) -> FieldTransformer:
 def set_alias(field: attrs.Attribute):
     alias = get_field_name(field)
 
-    def alias_converter(x: TypedColumn):
+    def alias_converter(x: Column):
         return x.alias(alias)
 
     return alias_converter
@@ -55,7 +55,7 @@ def df_alias(func: Callable[[str], str]) -> FieldTransformer:
 
 
 def _literal_factory(
-    col_cls: type[TypedColumn],
+    col_cls: type[Column],
     value: Any,
     decimal: tuple[int, int] | None = None,
 ) -> Callable[[], Any]:
@@ -71,7 +71,7 @@ def _literal_factory(
     """
     if decimal is not None and _is_decimal(col_cls):
         precision, scale = decimal
-        if issubclass(col_cls, TypedArrayType):
+        if issubclass(col_cls, Array):
             schema = _with_decimal(col_cls, DecimalType(precision, scale))
             return lambda: col_cls.wrap(F.lit(None).cast(schema))
         return lambda: col_cls(value, precision=precision, scale=scale)  # type: ignore[call-arg]
@@ -82,7 +82,7 @@ def _literal_factory(
 
 def _innermost(col_cls: type) -> type | None:
     """The element type at the bottom of (possibly nested) arrays."""
-    while isinstance(col_cls, type) and issubclass(col_cls, TypedArrayType):
+    while isinstance(col_cls, type) and issubclass(col_cls, Array):
         col_cls = col_cls._elem_type  # type: ignore[assignment]
     return col_cls
 
@@ -95,7 +95,7 @@ def _is_decimal(col_cls: type) -> bool:
 
 def _with_decimal(col_cls: type, decimal_type: DecimalType) -> DataType:
     """The array type of ``col_cls`` with its innermost Decimal set to ``decimal_type``."""
-    if issubclass(col_cls, TypedArrayType):
+    if issubclass(col_cls, Array):
         return ArrayType(_with_decimal(col_cls._elem_type, decimal_type))  # type: ignore[arg-type]
     return decimal_type
 
@@ -111,10 +111,10 @@ def _decimal_metadata(field: attrs.Attribute) -> tuple[int, int] | None:
 def _is_container(col_cls: type) -> bool:
     from typespark._base import _Base
 
-    return issubclass(col_cls, (_Base, TypedArrayType))
+    return issubclass(col_cls, (_Base, Array))
 
 
-def _converter_input_type(converter: Any) -> type[TypedColumn] | None:
+def _converter_input_type(converter: Any) -> type[Column] | None:
     """The column type a converter takes, from its first parameter's annotation.
 
     ``None`` when it can't be resolved (a lambda, no hints, a non-column hint).

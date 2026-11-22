@@ -3,11 +3,10 @@ from typing import cast
 import pyspark
 import pyspark.sql
 
-from .._exceptions import UnsupportedSparkFeatureError
-from ..columns import TypedColumn
+from ..columns import Column
 
 
-def _rewrap[T: TypedColumn](col: T, c: pyspark.sql.Column) -> T:
+def _rewrap[T: Column](col: T, c: pyspark.sql.Column) -> T:
     """Wrap ``c`` as the same column class as ``col``.
 
     ``type(col).wrap`` loses ``T`` for mypy when its bound is a union (``Numeric``).

@@ -18,7 +18,7 @@ def add_months(
     return typespark.Date.wrap(
         F.add_months(
             start.to_spark(),
-            months.to_spark() if isinstance(months, typespark.TypedColumn) else months,
+            months.to_spark() if isinstance(months, typespark.Column) else months,
         )
     )
 
@@ -63,7 +63,7 @@ def date_sub(start: typespark.Date, days: typespark.Integer | int) -> typespark.
     return typespark.Date.wrap(
         F.date_sub(
             start.to_spark(),
-            days.to_spark() if isinstance(days, typespark.TypedColumn) else days,
+            days.to_spark() if isinstance(days, typespark.Column) else days,
         )
     )
 
@@ -138,7 +138,7 @@ def from_utc_timestamp(
     return typespark.Timestamp.wrap(
         F.from_utc_timestamp(
             timestamp.to_spark(),
-            tz.to_spark() if isinstance(tz, typespark.TypedColumn) else tz,
+            tz.to_spark() if isinstance(tz, typespark.Column) else tz,
         )
     )
 
@@ -170,7 +170,7 @@ def make_date(
     """
 
     def _to_col(v: typespark.Integer | int):
-        return v.to_spark() if isinstance(v, typespark.TypedColumn) else F.lit(v)
+        return v.to_spark() if isinstance(v, typespark.Column) else F.lit(v)
 
     return typespark.Date.wrap(F.make_date(_to_col(year), _to_col(month), _to_col(day)))
 
@@ -340,7 +340,7 @@ def to_utc_timestamp(
     return typespark.Timestamp.wrap(
         F.to_utc_timestamp(
             timestamp.to_spark(),
-            tz.to_spark() if isinstance(tz, typespark.TypedColumn) else tz,
+            tz.to_spark() if isinstance(tz, typespark.Column) else tz,
         )
     )
 

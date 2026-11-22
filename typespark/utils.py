@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Annotated, Union, get_args, get_origin
 
 if TYPE_CHECKING:
-    from typespark.dataframe import BaseDataFrame
+    from typespark.dataframe import DataFrame
 import attrs
 
 from typespark.metadata import DF_ALIAS, MetaData
@@ -30,7 +30,7 @@ def unwrap_origin(tp: type) -> type:
     return tp
 
 
-def get_primary_keys(cls: type[BaseDataFrame]):
+def get_primary_keys(cls: type[DataFrame]):
     return {
         fn: f
         for fn, f in attrs.fields_dict(cls).items()
@@ -38,7 +38,7 @@ def get_primary_keys(cls: type[BaseDataFrame]):
     }
 
 
-def get_foreign_keys(cls: type[BaseDataFrame]):
+def get_foreign_keys(cls: type[DataFrame]):
     return {
         fn: f
         for fn, f in attrs.fields_dict(cls).items()

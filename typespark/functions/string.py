@@ -10,8 +10,6 @@ from typespark import (
     Int,
     Integer,
     String,
-    TypedArrayType,
-    TypedColumn,
 )
 from typespark.functions._utils import _require_spark
 
@@ -61,13 +59,13 @@ def char_length(col: String) -> Int:
 @overload
 def concat(*cols: String) -> String: ...
 @overload
-def concat[T: TypedArrayType](*cols: T) -> T: ...
-def concat(*cols: String | TypedArrayType) -> String | TypedArrayType:
+def concat[T: Array](*cols: T) -> T: ...
+def concat(*cols: String | Array) -> String | Array:
     """Concatenates multiple string or array columns.
 
     Wrapper for :func:`pyspark.sql.functions.concat`.
     """
-    if isinstance(cols[0], TypedArrayType):
+    if isinstance(cols[0], Array):
         return cols[0].__class__.wrap(F.concat(*[c.to_spark() for c in cols]))
     return String.wrap(F.concat(*[c.to_spark() for c in cols]))
 
@@ -176,7 +174,7 @@ def left(col: String, len: Integer | int) -> String:
     return String.wrap(
         F.left(
             col.to_spark(),
-            len.to_spark() if isinstance(len, TypedColumn) else F.lit(len),
+            len.to_spark() if isinstance(len, Column) else F.lit(len),
         )
     )
 
@@ -225,8 +223,8 @@ def lpad(
     return String.wrap(
         F.lpad(
             col.to_spark(),
-            len.to_spark() if isinstance(len, TypedColumn) else len,
-            pad.to_spark() if isinstance(pad, TypedColumn) else pad,
+            len.to_spark() if isinstance(len, Column) else len,
+            pad.to_spark() if isinstance(pad, Column) else pad,
         )
     )
 
@@ -264,8 +262,8 @@ def overlay(
         F.overlay(
             col.to_spark(),
             replace.to_spark(),
-            pos.to_spark() if isinstance(pos, TypedColumn) else pos,
-            len.to_spark() if isinstance(len, TypedColumn) else len,
+            pos.to_spark() if isinstance(pos, Column) else pos,
+            len.to_spark() if isinstance(len, Column) else len,
         )
     )
 
@@ -319,7 +317,7 @@ def repeat(col: String, n: Integer | int) -> String:
     Wrapper for :func:`pyspark.sql.functions.repeat`.
     """
     return String.wrap(
-        F.repeat(col.to_spark(), n.to_spark() if isinstance(n, TypedColumn) else n)
+        F.repeat(col.to_spark(), n.to_spark() if isinstance(n, Column) else n)
     )
 
 
@@ -340,7 +338,7 @@ def reverse(col: String) -> String: ...
 
 
 @overload
-def reverse[T: TypedColumn](col: Array[T]) -> Array[T]: ...
+def reverse[T: Column](col: Array[T]) -> Array[T]: ...
 
 
 def reverse(col: String | Array) -> String | Array:
@@ -348,7 +346,7 @@ def reverse(col: String | Array) -> String | Array:
 
     Wrapper for :func:`pyspark.sql.functions.reverse`.
     """
-    if isinstance(col, TypedArrayType):
+    if isinstance(col, Array):
         return col.__class__(F.reverse(col.to_spark()))
     return String.wrap(F.reverse(col.to_spark()))
 
@@ -361,7 +359,7 @@ def right(col: String, len: Integer | int) -> String:
     return String.wrap(
         F.right(
             col.to_spark(),
-            len.to_spark() if isinstance(len, TypedColumn) else F.lit(len),
+            len.to_spark() if isinstance(len, Column) else F.lit(len),
         )
     )
 
@@ -378,8 +376,8 @@ def rpad(
     return String.wrap(
         F.rpad(
             col.to_spark(),
-            len.to_spark() if isinstance(len, TypedColumn) else len,
-            pad.to_spark() if isinstance(pad, TypedColumn) else pad,
+            len.to_spark() if isinstance(len, Column) else len,
+            pad.to_spark() if isinstance(pad, Column) else pad,
         )
     )
 
@@ -468,13 +466,13 @@ def substr(
     args = [
         col.to_spark(),
         startPos.to_spark()
-        if isinstance(startPos, TypedColumn)
+        if isinstance(startPos, Column)
         else Integer(startPos).to_spark(),
     ]
     if length is not None:
         args.append(
             length.to_spark()
-            if isinstance(length, TypedColumn)
+            if isinstance(length, Column)
             else Integer(length).to_spark()
         )
 
@@ -493,8 +491,8 @@ def substring(
     return String.wrap(
         F.substring(
             str.to_spark(),
-            pos.to_spark() if isinstance(pos, TypedColumn) else pos,
-            len.to_spark() if isinstance(len, TypedColumn) else len,
+            pos.to_spark() if isinstance(pos, Column) else pos,
+            len.to_spark() if isinstance(len, Column) else len,
         )
     )
 

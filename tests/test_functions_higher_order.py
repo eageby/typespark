@@ -3,7 +3,7 @@ from pyspark.sql import SparkSession
 import typespark as ts
 from tests.utils import collect_column
 from typespark import functions as tsf
-from typespark.columns.array import TypedArrayType
+from typespark.columns.array import Array
 
 
 def test_filter(spark: SparkSession):
@@ -16,7 +16,7 @@ def test_filter(spark: SparkSession):
     result = df.select(tsf.filter(df.a, lambda x: x > ts.Integer(2)).alias("v"))
 
     assert collect_column(result, "v") == [[3, 4, 5]]
-    assert isinstance(tsf.filter(df.a, lambda x: x > ts.Integer(2)), TypedArrayType)
+    assert isinstance(tsf.filter(df.a, lambda x: x > ts.Integer(2)), Array)
 
 
 def test_aggregate(spark: SparkSession):
@@ -46,7 +46,7 @@ def test_transform(spark: SparkSession):
     result = df.select(tsf.transform(df.a, lambda x: x * ts.Integer(2)).alias("v"))
 
     assert collect_column(result, "v") == [[2, 4, 6]]
-    assert isinstance(tsf.transform(df.a, lambda x: x * ts.Integer(2)), TypedArrayType)
+    assert isinstance(tsf.transform(df.a, lambda x: x * ts.Integer(2)), Array)
 
 
 def test_transform_binary_function(spark: SparkSession):
@@ -60,7 +60,7 @@ def test_transform_binary_function(spark: SparkSession):
     result = df.select(tsf.transform(df.a, lambda x, i: x + (i * 10)).alias("v"))
 
     assert collect_column(result, "v") == [[1, 12, 23]]
-    assert isinstance(tsf.transform(df.a, lambda x, i: x + i), TypedArrayType)
+    assert isinstance(tsf.transform(df.a, lambda x, i: x + i), Array)
 
 
 def test_transform_changes_type(spark: SparkSession):

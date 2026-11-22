@@ -16,7 +16,6 @@ from typespark import (
     String,
     Timestamp,
 )
-from typespark.dataframe import BaseDataFrame
 from typespark.metadata import field
 
 
@@ -63,7 +62,7 @@ def test_drop_multiple_typed_columns(person: Person):
 
 
 def test_aliasing(person: Person):
-    class A(BaseDataFrame):
+    class A(DataFrame):
         n: String
         age: Int
 
@@ -81,7 +80,7 @@ def test_aliasing(person: Person):
 
 
 def test_aliasing_with_column_alias(person: Person):
-    class A(BaseDataFrame):
+    class A(DataFrame):
         n: String = field(df_alias="n2")
         age: Int
 
@@ -114,7 +113,7 @@ def test_broadcast(id: Id, small_range: Range):
 def test_cross_join(person: Person, small_range: Range):
     result = person.crossJoin(small_range)
 
-    assert isinstance(result, BaseDataFrame)
+    assert isinstance(result, DataFrame)
     assert result.to_df().columns == ["name", "age", "id"]
     assert result.count() == person.count() * small_range.count()
 
@@ -218,7 +217,7 @@ def test_with_watermark_alias(spark: SparkSession):
 
 
 def test_disable_select_keeps_extra_columns(dataframe):
-    class MinimalPerson(BaseDataFrame):
+    class MinimalPerson(DataFrame):
         name: String
 
     df = MinimalPerson.from_df(dataframe, disable_select=True)
@@ -227,7 +226,7 @@ def test_disable_select_keeps_extra_columns(dataframe):
 
 
 def test_select_typed_subset(dataframe):
-    class MinimalPerson(BaseDataFrame):
+    class MinimalPerson(DataFrame):
         name: String
 
     df = MinimalPerson.from_df(dataframe)
@@ -236,7 +235,7 @@ def test_select_typed_subset(dataframe):
 
 
 def test_from_df_missing_col(dataframe):
-    class ExtendedPerson(BaseDataFrame):
+    class ExtendedPerson(DataFrame):
         name: String
         age: Int
         surname: String
@@ -249,7 +248,7 @@ def test_from_df_missing_col(dataframe):
 
 
 def test_from_df_missing_col_with_default(dataframe):
-    class ExtendedPerson(BaseDataFrame):
+    class ExtendedPerson(DataFrame):
         name: String
         age: Int
         surname: String = field(default="Doe")
@@ -263,7 +262,7 @@ def test_from_df_missing_col_with_default(dataframe):
 def test_from_df_default_any_order(dataframe):
     """Default field before non-default field — ordering is free with kw_only."""
 
-    class Reordered(BaseDataFrame):
+    class Reordered(DataFrame):
         name: String
         surname: String = field(default="Doe")
         age: Int
@@ -276,7 +275,7 @@ def test_from_df_default_any_order(dataframe):
 
 
 def test_from_df_missing_col_with_factory_default(dataframe):
-    class ExtendedPerson(BaseDataFrame):
+    class ExtendedPerson(DataFrame):
         name: String
         age: Int
         surname: String = field(factory=lambda: String("Doe"))
@@ -294,7 +293,7 @@ def test_factory_default_not_used_when_column_exists(dataframe):
         calls.append(1)
         return String("Doe")
 
-    class P(BaseDataFrame):
+    class P(DataFrame):
         name: String = field(factory=default_name)
         age: Int
 
@@ -305,8 +304,8 @@ def test_factory_default_not_used_when_column_exists(dataframe):
 
 
 def test_default_not_used_when_column_exists(dataframe):
-    class P(BaseDataFrame):
-        name: String = field(default="Doe")
+    class P(DataFrame):
+        name: String = field(default=String("Doe"))
         age: Int
 
     df = P.from_df(dataframe)
@@ -315,7 +314,7 @@ def test_default_not_used_when_column_exists(dataframe):
 
 
 def test_factory_default_must_return_typed_column(dataframe):
-    class ExtendedPerson(BaseDataFrame):
+    class ExtendedPerson(DataFrame):
         name: String
         age: Int
         surname: String = field(factory=lambda: "Doe")  # type: ignore  # invalid on purpose
@@ -327,8 +326,8 @@ def test_factory_default_must_return_typed_column(dataframe):
 def test_factory_default_needs_no_spark_session_at_definition():
     """Defining a class with a factory default must not touch Spark."""
     code = (
-        "from typespark import BaseDataFrame, String, field\n"
-        "class P(BaseDataFrame):\n"
+        "from typespark import DataFrame, String, field\n"
+        "class P(DataFrame):\n"
         "    surname: String = field(factory=lambda: String('Doe'))\n"
     )
     result = subprocess.run(

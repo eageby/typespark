@@ -22,7 +22,7 @@ from pyspark.sql.types import StructType
 
 from typespark import schema
 from typespark._exceptions import InvalidDefaultColumnError, MissingColumnError
-from typespark.columns import TypedColumn, is_typed_column_type
+from typespark.columns import Column, is_typed_column_type
 from typespark.utils import get_field_name, unwrap_type
 
 from ._define import define
@@ -56,7 +56,7 @@ class _Base:
         __attrs_attrs__: ClassVar[Any]
 
     @property
-    def columns(self) -> list[TypedColumn]:
+    def columns(self) -> list[Column]:
         return [
             getattr(self, field.name)
             for field in attrs.fields(self.__class__)
@@ -82,7 +82,7 @@ class _Base:
     def generate_schema(cls):
         return schema.generate_schema(cls)
 
-    def columndict(self) -> dict[str, TypedColumn]:
+    def columndict(self) -> dict[str, Column]:
         return {
             f.name: getattr(self, f.name)
             for f in attrs.fields(self.__class__)
@@ -164,10 +164,10 @@ class _Base:
                 try:
                     default = _convert(f, default, new)
                 except Exception as e:
-                    if isinstance(raw_default, TypedColumn):
+                    if isinstance(raw_default, Column):
                         raise
                     raise invalid from e
-                if not isinstance(default, TypedColumn):
+                if not isinstance(default, Column):
                     raise invalid
                 object.__setattr__(
                     new,

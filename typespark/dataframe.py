@@ -1,7 +1,7 @@
 """
 Typed PySpark DataFrame wrapper.
 
-BaseDataFrame provides an explicit, typed API over pyspark.sql.DataFrame.
+DataFrame provides an explicit, typed API over pyspark.sql.DataFrame.
 All PySpark operations are wrapped explicitly — there is no __getattr__ fallback.
 For operations not wrapped here, use .to_df() to access the underlying DataFrame.
 """
@@ -28,7 +28,7 @@ from pyspark.sql.types import BooleanType, StructType, TimestampType
 
 from typespark._base import _Base
 from typespark._exceptions import ExplodeAccessError, LazyDataFrameError
-from typespark.columns import TypedColumn, is_typed_column_type
+from typespark.columns import Column, is_typed_column_type
 from typespark.columns._generator import ALIAS_PREFIX, Explode
 from typespark.columns._groups import _AggregateMixin, _GroupColumn
 from typespark.metadata import decimal, field, foreign_key, primary_key
@@ -48,7 +48,7 @@ def _generators_of(cols: tuple[Any, ...]) -> list[Explode]:
         generator = getattr(c, "_generator", None)
         if generator is not None:
             generators[id(generator)] = generator
-        elif isinstance(c, TypedColumn) and ALIAS_PREFIX in str(c.to_spark()):
+        elif isinstance(c, Column) and ALIAS_PREFIX in str(c.to_spark()):
             raise ExplodeAccessError(
                 f"{c!r} uses an exploded element outside explode(). Put the whole "
                 "expression in the access function, e.g. "
@@ -63,14 +63,14 @@ def _generators_of(cols: tuple[Any, ...]) -> list[Explode]:
     return list(generators.values())
 
 
-def _dataframe_converter(df: BaseDataFrame | pyspark.sql.DataFrame):
+def _dataframe_converter(df: DataFrame | pyspark.sql.DataFrame):
     if isinstance(df, pyspark.sql.DataFrame):
         return df
     return df.to_df()
 
 
 def _provided_columns(
-    cls: type[BaseDataFrame], rows: list[Any], all_columns: list[str]
+    cls: type[DataFrame], rows: list[Any], all_columns: list[str]
 ) -> list[str]:
     """Spark column names present in ``rows`` (mappings or positional tuples)."""
     if not rows:
@@ -161,7 +161,7 @@ else:
     kw_only_default=True,
     field_specifiers=(attrs.field, attr.ib, decimal, foreign_key, primary_key, field),
 )
-class BaseDataFrame(_DataFrameFields, _Base):
+class DataFrame(_DataFrameFields, _Base):
     def __attrs_post_init__(self):
         resolved = self._resolve(*self.columns)
         object.__setattr__(self, "_dataframe", resolved)
@@ -212,13 +212,13 @@ class BaseDataFrame(_DataFrameFields, _Base):
     @overload
     @classmethod
     def from_df(
-        cls, df: BaseDataFrame, alias: str | None = None, disable_select: bool = False
+        cls, df: DataFrame, alias: str | None = None, disable_select: bool = False
     ) -> Self: ...
 
     @classmethod
     def from_df(
         cls,
-        df: pyspark.sql.DataFrame | BaseDataFrame,
+        df: pyspark.sql.DataFrame | DataFrame,
         alias: str | None = None,
         disable_select: bool = False,
     ) -> Self:
@@ -227,7 +227,7 @@ class BaseDataFrame(_DataFrameFields, _Base):
         Validates that all required columns exist, applies defaults for missing
         columns, and optionally narrows the DataFrame to only declared columns.
         """
-        if isinstance(df, BaseDataFrame):
+        if isinstance(df, DataFrame):
             df = df.to_df()
 
         if alias is not None:
@@ -328,7 +328,7 @@ class BaseDataFrame(_DataFrameFields, _Base):
     # ── Internal projection ─────────────────────────────────────────
 
     def _project(
-        self, *cols: str | pyspark.sql.Column | TypedColumn[Any]
+        self, *cols: str | pyspark.sql.Column | Column[DataType]
     ) -> pyspark.sql.DataFrame:
         """Pure column projection: convert TypedColumns to Spark columns and select.
 
@@ -336,11 +336,11 @@ class BaseDataFrame(_DataFrameFields, _Base):
         aggregates, or deferred/explode columns.
         """
         return self._dataframe.select(
-            *[c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
+            *[c.to_spark() if isinstance(c, Column) else c for c in cols]
         )
 
     def _resolve(
-        self, *cols: str | pyspark.sql.Column | TypedColumn[Any]
+        self, *cols: str | pyspark.sql.Column | Column[DataType]
     ) -> pyspark.sql.DataFrame:
         """Resolve columns (including groups, deferred) into a raw Spark DataFrame.
 
@@ -380,17 +380,15 @@ class BaseDataFrame(_DataFrameFields, _Base):
             )
             # Step 2: evaluate the final columns against the exploded rows.
             return df.select(
-                *[c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
+                *[c.to_spark() if isinstance(c, Column) else c for c in cols]
             )
 
         return self._project(*cols)
 
     # ── User-facing select ───────────────────────────────────────────
 
-    def select(
-        self, *cols: str | pyspark.sql.Column | TypedColumn[Any]
-    ) -> BaseDataFrame:
-        """Project a set of columns, returning a new untyped ``BaseDataFrame``.
+    def select(self, *cols: str | pyspark.sql.Column | Column[DataType]) -> DataFrame:
+        """Project a set of columns, returning a new untyped ``DataFrame``.
 
         Beyond standard column projection, ``select`` handles two TypeSpark-specific
         patterns automatically:
@@ -399,24 +397,22 @@ class BaseDataFrame(_DataFrameFields, _Base):
           at least one aggregate function (e.g. ``sum``, ``count``) is included,
           the call is promoted to a ``.groupBy().agg()`` under the hood.
         - **Deferred / explode columns**: columns produced by
-          ``TypedArrayType.explode()`` are materialised in a two-step select so
+          ``Array.explode()`` are materialised in a two-step select so
           that the exploded values are available for subsequent projection.
         """
-        return BaseDataFrame._wrap(self._resolve(*cols))
+        return DataFrame._wrap(self._resolve(*cols))
 
     # ── Transforms ───────────────────────────────────────────────────
 
-    def withColumn(
-        self, colName: str, col: pyspark.sql.Column | TypedColumn
-    ) -> BaseDataFrame:
-        spark_col = col.to_spark() if isinstance(col, TypedColumn) else col
-        return BaseDataFrame._wrap(self._dataframe.withColumn(colName, spark_col))
+    def withColumn(self, colName: str, col: pyspark.sql.Column | Column) -> DataFrame:
+        spark_col = col.to_spark() if isinstance(col, Column) else col
+        return DataFrame._wrap(self._dataframe.withColumn(colName, spark_col))
 
-    def drop(self, *cols: str | TypedColumn | pyspark.sql.Column) -> BaseDataFrame:
-        spark_cols = [c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
-        return BaseDataFrame._wrap(self._dataframe.drop(*spark_cols))
+    def drop(self, *cols: str | Column | pyspark.sql.Column) -> DataFrame:
+        spark_cols = [c.to_spark() if isinstance(c, Column) else c for c in cols]
+        return DataFrame._wrap(self._dataframe.drop(*spark_cols))
 
-    def _field_alias_of(self, column: TypedColumn, operation: str) -> str:
+    def _field_alias_of(self, column: Column, operation: str) -> str:
         """The Spark name of the field of this frame that ``column`` refers to.
 
         Matched by expression, so a column taken from an earlier instance of the
@@ -435,17 +431,17 @@ class BaseDataFrame(_DataFrameFields, _Base):
         )
 
     def _subset_names(
-        self, subset: list[TypedColumn] | None, operation: str
+        self, subset: list[Column] | None, operation: str
     ) -> list[str] | None:
         if subset is None:
             return None
         return [self._field_alias_of(c, operation) for c in subset]
 
-    def drop_duplicates(self, subset: list[TypedColumn] | None = None) -> Self:
+    def drop_duplicates(self, subset: list[Column] | None = None) -> Self:
         cols = self._subset_names(subset, "drop_duplicates")
         return self.__class__._wrap(self._dataframe.drop_duplicates(cols))
 
-    def dropDuplicates(self, subset: list[TypedColumn] | None = None) -> Self:
+    def dropDuplicates(self, subset: list[Column] | None = None) -> Self:
         cols = self._subset_names(subset, "dropDuplicates")
         return self.__class__._wrap(self._dataframe.dropDuplicates(cols))
 
@@ -453,38 +449,32 @@ class BaseDataFrame(_DataFrameFields, _Base):
         return self.__class__._wrap(self._dataframe.distinct())
 
     @overload
-    def filter(self, condition: Callable[[Self], TypedColumn[BooleanType]]) -> Self: ...
+    def filter(self, condition: Callable[[Self], Column[BooleanType]]) -> Self: ...
 
     @overload
     def filter(
-        self, condition: str | pyspark.sql.Column | TypedColumn[BooleanType]
+        self, condition: str | pyspark.sql.Column | Column[BooleanType]
     ) -> Self: ...
 
     def filter(
         self,
         condition: str
         | pyspark.sql.Column
-        | TypedColumn[BooleanType]
-        | Callable[[Self], TypedColumn[BooleanType]],
+        | Column[BooleanType]
+        | Callable[[Self], Column[BooleanType]],
     ) -> Self:
         c: pyspark.sql.Column | str
         if callable(condition):
             c = condition(self).to_spark()
         else:
-            c = (
-                condition.to_spark()
-                if isinstance(condition, TypedColumn)
-                else condition
-            )
+            c = condition.to_spark() if isinstance(condition, Column) else condition
 
         return self.__class__._wrap(self._dataframe.filter(c))
 
-    def where(
-        self, condition: str | pyspark.sql.Column | TypedColumn[BooleanType]
-    ) -> Self:
+    def where(self, condition: str | pyspark.sql.Column | Column[BooleanType]) -> Self:
         return self.filter(condition)
 
-    def qualify(self, condition: pyspark.sql.Column | TypedColumn[BooleanType]) -> Self:
+    def qualify(self, condition: pyspark.sql.Column | Column[BooleanType]) -> Self:
         """Filter rows on a window-function expression, like SQL ``QUALIFY``.
 
         Spark's DataFrame ``filter`` cannot reference window functions directly.
@@ -497,19 +487,19 @@ class BaseDataFrame(_DataFrameFields, _Base):
         Schema is unchanged (the temporary column is dropped).
         """
         tmp = "__typespark_qualify__"
-        cond = condition.to_spark() if isinstance(condition, TypedColumn) else condition
+        cond = condition.to_spark() if isinstance(condition, Column) else condition
         return self.__class__._wrap(
             self._dataframe.withColumn(tmp, cond).filter(F.col(tmp)).drop(tmp)
         )
 
     def orderBy(
-        self, *cols: TypedColumn[Any] | pyspark.sql.Column, **kwargs: Any
+        self, *cols: Column[DataType] | pyspark.sql.Column, **kwargs: Any
     ) -> Self:
-        spark_cols = [c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
+        spark_cols = [c.to_spark() if isinstance(c, Column) else c for c in cols]
         return self.__class__._wrap(self._dataframe.orderBy(*spark_cols, **kwargs))
 
-    def sort(self, *cols: TypedColumn[Any] | pyspark.sql.Column, **kwargs: Any) -> Self:
-        spark_cols = [c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
+    def sort(self, *cols: Column[DataType] | pyspark.sql.Column, **kwargs: Any) -> Self:
+        spark_cols = [c.to_spark() if isinstance(c, Column) else c for c in cols]
         return self.__class__._wrap(self._dataframe.sort(*spark_cols, **kwargs))
 
     def limit(self, num: int) -> Self:
@@ -519,9 +509,9 @@ class BaseDataFrame(_DataFrameFields, _Base):
         return self.__class__._wrap(self._dataframe.coalesce(numPartitions))
 
     def repartition(
-        self, numPartitions: int, *cols: TypedColumn[Any] | pyspark.sql.Column
+        self, numPartitions: int, *cols: Column[DataType] | pyspark.sql.Column
     ) -> Self:
-        spark_cols = [c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
+        spark_cols = [c.to_spark() if isinstance(c, Column) else c for c in cols]
         return self.__class__._wrap(
             self._dataframe.repartition(numPartitions, *spark_cols)
         )
@@ -567,12 +557,12 @@ class BaseDataFrame(_DataFrameFields, _Base):
     def union(self, other: Self) -> Self: ...
     @overload
     def union(
-        self, other: BaseDataFrame, allowMissingColumns: bool = False
-    ) -> BaseDataFrame: ...
+        self, other: DataFrame, allowMissingColumns: bool = False
+    ) -> DataFrame: ...
 
     def union(
-        self, other: Self | BaseDataFrame, allowMissingColumns: bool = False
-    ) -> Self | BaseDataFrame:
+        self, other: Self | DataFrame, allowMissingColumns: bool = False
+    ) -> Self | DataFrame:
         """Union this DataFrame with another by column name.
 
         Delegates to ``unionByName`` rather than positional ``union``.
@@ -580,7 +570,7 @@ class BaseDataFrame(_DataFrameFields, _Base):
         Return type depends on ``other``:
 
         - Same concrete class → returns ``Self`` (typed schema preserved).
-        - Plain ``BaseDataFrame`` → returns untyped ``BaseDataFrame``.
+        - Plain ``DataFrame`` → returns untyped ``DataFrame``.
 
         Set ``allowMissingColumns=True`` to union DataFrames with different
         column sets (missing columns are filled with ``null``).
@@ -591,65 +581,65 @@ class BaseDataFrame(_DataFrameFields, _Base):
         if isinstance(other, self.__class__):
             return self.__class__._wrap(union)
 
-        return BaseDataFrame._wrap(union)
+        return DataFrame._wrap(union)
 
     # ── Joins ─────────────────────────────────────────────────────────
 
     def join(
         self,
-        other: BaseDataFrame | pyspark.sql.DataFrame,
-        on: TypedColumn | str | list[str] | pyspark.sql.Column | None = None,
+        other: DataFrame | pyspark.sql.DataFrame,
+        on: Column | str | list[str] | pyspark.sql.Column | None = None,
         how: str | None = None,
-    ) -> BaseDataFrame:
-        """Join with another DataFrame, returning an untyped ``BaseDataFrame``.
+    ) -> DataFrame:
+        """Join with another DataFrame, returning an untyped ``DataFrame``.
 
         The result is untyped because the combined schema depends on the join type
         and the schemas of both sides.
         """
-        return BaseDataFrame._wrap(
+        return DataFrame._wrap(
             self._dataframe.join(
-                other.to_df() if isinstance(other, BaseDataFrame) else other,
-                on._col if isinstance(on, TypedColumn) else on,
+                other.to_df() if isinstance(other, DataFrame) else other,
+                on._col if isinstance(on, Column) else on,
                 how,
             ),
         )
 
-    def crossJoin(self, other: BaseDataFrame | pyspark.sql.DataFrame) -> BaseDataFrame:
-        """Cartesian product with another DataFrame, returning an untyped ``BaseDataFrame``.
+    def crossJoin(self, other: DataFrame | pyspark.sql.DataFrame) -> DataFrame:
+        """Cartesian product with another DataFrame, returning an untyped ``DataFrame``.
 
         The result is untyped because the combined schema depends on the schemas of
         both sides.
         """
-        return BaseDataFrame._wrap(
+        return DataFrame._wrap(
             self._dataframe.crossJoin(
-                other.to_df() if isinstance(other, BaseDataFrame) else other
+                other.to_df() if isinstance(other, DataFrame) else other
             ),
         )
 
     def leftsemi(
         self,
-        other: BaseDataFrame | pyspark.sql.DataFrame,
-        on: TypedColumn | str | list[str] | pyspark.sql.Column | None = None,
+        other: DataFrame | pyspark.sql.DataFrame,
+        on: Column | str | list[str] | pyspark.sql.Column | None = None,
     ) -> Self:
         """Filter rows using a left semi join, preserving this DataFrame's typed schema."""
         return self.__class__._wrap(
             self._dataframe.join(
-                other.to_df() if isinstance(other, BaseDataFrame) else other,
-                on._col if isinstance(on, TypedColumn) else on,
+                other.to_df() if isinstance(other, DataFrame) else other,
+                on._col if isinstance(on, Column) else on,
                 "leftsemi",
             ),
         )
 
     def leftanti(
         self,
-        other: BaseDataFrame | pyspark.sql.DataFrame,
-        on: TypedColumn | str | list[str] | pyspark.sql.Column | None = None,
+        other: DataFrame | pyspark.sql.DataFrame,
+        on: Column | str | list[str] | pyspark.sql.Column | None = None,
     ) -> Self:
         """Filter rows using a left anti join, preserving this DataFrame's typed schema."""
         return self.__class__._wrap(
             self._dataframe.join(
-                other.to_df() if isinstance(other, BaseDataFrame) else other,
-                on._col if isinstance(on, TypedColumn) else on,
+                other.to_df() if isinstance(other, DataFrame) else other,
+                on._col if isinstance(on, Column) else on,
                 "leftanti",
             ),
         )
@@ -660,7 +650,7 @@ class BaseDataFrame(_DataFrameFields, _Base):
         return self.__class__._wrap(F.broadcast(self.to_spark()))
 
     def withWatermark(
-        self, eventTime: TypedColumn[TimestampType], delayThreshold: str
+        self, eventTime: Column[TimestampType], delayThreshold: str
     ) -> Self:
         return self.__class__._wrap(
             self.to_spark().withWatermark(

@@ -9,26 +9,26 @@ from typespark import functions as tsf
 
 def test_array_null(spark: SparkSession):
     class Container(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     raw_df = spark.createDataFrame([Row(x=1)])
-    result_df = raw_df.select(ts.TypedArrayType[ts.Int].null().to_spark().alias("a"))
+    result_df = raw_df.select(ts.Array[ts.Int].null().to_spark().alias("a"))
     container = Container.from_df(result_df)
 
-    assert isinstance(container.a, ts.TypedArrayType)
+    assert isinstance(container.a, ts.Array)
     values = collect_values(container)
     assert values[0]["a"] is None
 
 
 def test_array_empty(spark: SparkSession):
     class Container(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     raw_df = spark.createDataFrame([Row(x=1)])
-    result_df = raw_df.select(ts.TypedArrayType[ts.Int].empty().to_spark().alias("a"))
+    result_df = raw_df.select(ts.Array[ts.Int].empty().to_spark().alias("a"))
     container = Container.from_df(result_df)
 
-    assert isinstance(container.a, ts.TypedArrayType)
+    assert isinstance(container.a, ts.Array)
     values = collect_values(container)
     assert values[0]["a"] == []
 
@@ -68,10 +68,10 @@ def test_array(spark: SparkSession):
 
 
 def test_array_append(spark: SparkSession):
-    from typespark.columns.array import TypedArrayType
+    from typespark.columns.array import Array
 
     class Arrays(ts.DataFrame):
-        a: TypedArrayType[ts.Int]
+        a: Array[ts.Int]
 
     data = [
         Row(a=[1, 2]),
@@ -96,10 +96,10 @@ def test_array_append(spark: SparkSession):
 
 
 def test_array_contains(spark: SparkSession):
-    from typespark.columns.array import TypedArrayType
+    from typespark.columns.array import Array
 
     class Arrays(ts.DataFrame):
-        a: TypedArrayType[ts.Int]
+        a: Array[ts.Int]
 
     data = [Row(a=[1, 2]), Row(a=[3, 4])]
 
@@ -204,7 +204,7 @@ def test_explode(spark: SparkSession):
 
 def test_array_compact(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -220,7 +220,7 @@ def test_array_compact(spark: SparkSession):
 
 def test_array_distinct(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -236,8 +236,8 @@ def test_array_distinct(spark: SparkSession):
 
 def test_array_except(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
-        b: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
+        b: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -253,7 +253,7 @@ def test_array_except(spark: SparkSession):
 
 def test_array_insert(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[1, 2, 3])], schema=Arrays.generate_schema())
@@ -264,8 +264,8 @@ def test_array_insert(spark: SparkSession):
 
 def test_array_intersect(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
-        b: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
+        b: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -281,7 +281,7 @@ def test_array_intersect(spark: SparkSession):
 
 def test_array_join(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.String]
+        a: ts.Array[ts.String]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=["a", "b", "c"])], schema=Arrays.generate_schema())
@@ -295,7 +295,7 @@ def test_array_join(spark: SparkSession):
 
 def test_array_max_min(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -320,7 +320,7 @@ def test_array_max_min(spark: SparkSession):
 @requires_spark4
 def test_array_position(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[10, 20, 30])], schema=Arrays.generate_schema())
@@ -334,7 +334,7 @@ def test_array_position(spark: SparkSession):
 
 def test_array_prepend(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[2, 3])], schema=Arrays.generate_schema())
@@ -346,7 +346,7 @@ def test_array_prepend(spark: SparkSession):
 @requires_spark4
 def test_array_remove(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[1, 2, 3, 2, 1])], schema=Arrays.generate_schema())
@@ -369,7 +369,7 @@ def test_array_repeat(spark: SparkSession):
 
 def test_array_size(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[1, 2, 3, 4, 5])], schema=Arrays.generate_schema())
@@ -383,7 +383,7 @@ def test_array_size(spark: SparkSession):
 
 def test_array_sort(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[3, 1, 4, 1, 5])], schema=Arrays.generate_schema())
@@ -394,8 +394,8 @@ def test_array_sort(spark: SparkSession):
 
 def test_array_union(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
-        b: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
+        b: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -411,8 +411,8 @@ def test_array_union(spark: SparkSession):
 
 def test_arrays_overlap(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
-        b: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
+        b: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -429,7 +429,7 @@ def test_arrays_overlap(spark: SparkSession):
 
 def test_cardinality_size(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[1, 2, 3])], schema=Arrays.generate_schema())
@@ -448,7 +448,7 @@ def test_cardinality_size(spark: SparkSession):
 
 def test_element_at(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[10, 20, 30])], schema=Arrays.generate_schema())
@@ -462,7 +462,7 @@ def test_element_at(spark: SparkSession):
 
 def test_try_element_at(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[10, 20, 30])], schema=Arrays.generate_schema())
@@ -477,7 +477,7 @@ def test_try_element_at(spark: SparkSession):
 
 def test_explode_outer(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -494,7 +494,7 @@ def test_explode_outer(spark: SparkSession):
 
 def test_flatten(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.TypedArrayType[ts.Int]]
+        a: ts.Array[ts.Array[ts.Int]]
 
     df = Arrays.from_df(
         spark.createDataFrame(
@@ -512,7 +512,7 @@ def test_flatten(spark: SparkSession):
 
 def test_shuffle(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[1, 2, 3, 4, 5])], schema=Arrays.generate_schema())
@@ -527,7 +527,7 @@ def test_shuffle(spark: SparkSession):
 
 def test_slice(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[1, 2, 3, 4, 5])], schema=Arrays.generate_schema())
@@ -541,7 +541,7 @@ def test_slice(spark: SparkSession):
 
 def test_sort_array(spark: SparkSession):
     class Arrays(ts.DataFrame):
-        a: ts.TypedArrayType[ts.Int]
+        a: ts.Array[ts.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[3, 1, 4, 1, 5])], schema=Arrays.generate_schema())

@@ -6,12 +6,12 @@ import sys
 os.environ.setdefault("PYSPARK_PYTHON", sys.executable)
 os.environ.setdefault("PYSPARK_DRIVER_PYTHON", sys.executable)
 
-import pyspark as _pyspark
+import pyspark.sql
 import pytest
-from pyspark.sql import DataFrame, Row, SparkSession, types
+from pyspark.sql import Row, SparkSession, types
 
 from typespark import Int, String
-from typespark.dataframe import BaseDataFrame
+from typespark.dataframe import DataFrame
 
 SPARK4 = int(_pyspark.__version__.split(".")[0]) >= 4
 
@@ -94,21 +94,21 @@ def array_struct_dataframe(spark):
     )
 
 
-class Person(BaseDataFrame):
+class Person(DataFrame):
     name: String
     age: Int
 
 
 @pytest.fixture(scope="function")
-def person(dataframe: DataFrame):
+def person(dataframe: pyspark.sql.DataFrame):
     yield Person.from_df(dataframe)
 
 
-class Id(BaseDataFrame):
+class Id(DataFrame):
     value: Int
 
 
-class Range(BaseDataFrame):
+class Range(DataFrame):
     id: Int
 
 

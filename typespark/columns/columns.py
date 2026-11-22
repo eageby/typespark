@@ -2,7 +2,7 @@ import copy
 import functools
 from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
-__all__ = ["Bool", "TypedColumn"]
+__all__ = ["Bool", "Column"]
 
 import pyspark.sql
 import pyspark.sql.functions
@@ -28,7 +28,7 @@ if TYPE_CHECKING:
     )
 
     from typespark.columns._generator import Explode
-    from typespark.columns.array import TypedArrayType
+    from typespark.columns.array import Array
     from typespark.columns.primitives import (
         Binary,
         Date,
@@ -44,12 +44,12 @@ if TYPE_CHECKING:
     )
     from typespark.window import WindowSpec
 
-_concrete_registry: dict[type[DataType], "type[TypedColumn]"] = {}
+_concrete_registry: dict[type[DataType], "type[Column]"] = {}
 
 
-class TypedColumn[T: DataType]:
+class Column[T: DataType]:
     _col: pyspark.sql.Column
-    # Set on columns built by TypedArrayType.explode(); see columns/_generator.py.
+    # Set on columns built by Array.explode(); see columns/_generator.py.
     _generator: "Explode | None" = None
     _data_type: ClassVar[type[DataType] | None] = None
 
@@ -68,8 +68,8 @@ class TypedColumn[T: DataType]:
     # never fall through to it.
     __hash__ = object.__hash__
 
-    def __init__(self, c: "pyspark.sql.Column | TypedColumn | Self"):  # pylint: disable=super-init-not-called
-        col = c.to_spark() if isinstance(c, TypedColumn) else c
+    def __init__(self, c: "pyspark.sql.Column | Column | Self"):  # pylint: disable=super-init-not-called
+        col = c.to_spark() if isinstance(c, Column) else c
         schema = self.__class__._cast_schema()
         self._col = col.cast(schema) if schema is not None else col
 
@@ -142,11 +142,11 @@ class TypedColumn[T: DataType]:
         @overload
         def cast(self, dataType: "TimestampNTZType") -> "TimestampNTZ": ...
         @overload
-        def cast(self, dataType: "ArrayType") -> "TypedArrayType[Any]": ...
+        def cast(self, dataType: "ArrayType") -> "Array[Any]": ...
         @overload
-        def cast(self, dataType: DataType) -> "TypedColumn[Any]": ...
+        def cast(self, dataType: DataType) -> "Column[Any]": ...
 
-    def cast[U: DataType](self, dataType: U) -> "TypedColumn[U]":
+    def cast[U: DataType](self, dataType: U) -> "Column[U]":
         from typespark.columns.array import _column_class_for
 
         target = _column_class_for(dataType)
@@ -169,7 +169,7 @@ class TypedColumn[T: DataType]:
         return Bool.wrap(self._col.like(pattern))
 
     def _get_operand_column(self, other: Any):
-        if isinstance(other, TypedColumn):
+        if isinstance(other, Column):
             return other._col
         else:
             return other
@@ -194,26 +194,26 @@ class TypedColumn[T: DataType]:
     def __ge__(self, other: Self) -> "Bool":
         return Bool.wrap(self._col.__ge__(self._get_operand_column(other)))
 
-    def __add__(self, other: Any) -> "TypedColumn":
-        return TypedColumn(self._col.__add__(_unwrap(other)))
+    def __add__(self, other: Any) -> "Column":
+        return Column(self._col.__add__(_unwrap(other)))
 
-    def __sub__(self, other: Any) -> "TypedColumn":
-        return TypedColumn(self._col.__sub__(_unwrap(other)))
+    def __sub__(self, other: Any) -> "Column":
+        return Column(self._col.__sub__(_unwrap(other)))
 
-    def __mul__(self, other: Any) -> "TypedColumn":
-        return TypedColumn(self._col.__mul__(_unwrap(other)))
+    def __mul__(self, other: Any) -> "Column":
+        return Column(self._col.__mul__(_unwrap(other)))
 
-    def __truediv__(self, other: Any) -> "TypedColumn":
-        return TypedColumn(self._col.__truediv__(_unwrap(other)))
+    def __truediv__(self, other: Any) -> "Column":
+        return Column(self._col.__truediv__(_unwrap(other)))
 
-    def __mod__(self, other: Any) -> "TypedColumn":
-        return TypedColumn(self._col.__mod__(_unwrap(other)))
+    def __mod__(self, other: Any) -> "Column":
+        return Column(self._col.__mod__(_unwrap(other)))
 
-    def __pow__(self, other: Any) -> "TypedColumn":
-        return TypedColumn(self._col.__pow__(_unwrap(other)))
+    def __pow__(self, other: Any) -> "Column":
+        return Column(self._col.__pow__(_unwrap(other)))
 
-    def __neg__(self) -> "TypedColumn":
-        return TypedColumn(self._col.__neg__())
+    def __neg__(self) -> "Column":
+        return Column(self._col.__neg__())
 
     def over(self, window: "WindowSpec | pyspark.sql.window.WindowSpec") -> "Self":
         """Evaluate this column over a window, like :meth:`pyspark.sql.Column.over`.
@@ -250,12 +250,12 @@ class TypedColumn[T: DataType]:
         )
 
 
-class Bool(TypedColumn[BooleanType]):
+class Bool(Column[BooleanType]):
     _data_type = BooleanType
-    __hash__ = TypedColumn.__hash__
+    __hash__ = Column.__hash__
 
-    def __init__(self, col: "pyspark.sql.Column | TypedColumn[Any] | bool | None"):
-        if not isinstance(col, (TypedColumn, pyspark.sql.Column)):
+    def __init__(self, col: "pyspark.sql.Column | Column[Any] | bool | None"):
+        if not isinstance(col, (Column, pyspark.sql.Column)):
             col = pyspark.sql.functions.lit(col)
         super().__init__(col)
 
@@ -277,11 +277,4 @@ class Bool(TypedColumn[BooleanType]):
 
 
 def _unwrap(other: object) -> Any:
-    return other._col if isinstance(other, TypedColumn) else other  # type: ignore[union-attr]
-
-
-def _lit_bool(other: object) -> Any:
-    """Like _unwrap, but a Python bool becomes F.lit(bool) (Spark 3.5 needs it)."""
-    if isinstance(other, bool):
-        return pyspark.sql.functions.lit(other)
-    return _unwrap(other)
+    return other._col if isinstance(other, Column) else other  # type: ignore[union-attr]

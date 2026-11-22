@@ -3,7 +3,7 @@ from typing import overload
 import pyspark.sql.functions as F
 
 import typespark
-from typespark.columns.columns import TypedColumn
+from typespark.columns.columns import Column
 
 from ._type_aliases import Numeric
 from ._utils import _require_spark, _rewrap
@@ -350,7 +350,7 @@ def pow(col: Numeric, other: Numeric | float) -> typespark.Double:
     return typespark.Double.wrap(
         F.pow(
             col.to_spark(),
-            other.to_spark() if isinstance(other, TypedColumn) else other,
+            other.to_spark() if isinstance(other, Column) else other,
         )
     )
 
@@ -463,6 +463,6 @@ def width_bucket(
             v.to_spark(),
             min.to_spark(),
             max.to_spark(),
-            numBucket.to_spark() if isinstance(numBucket, TypedColumn) else numBucket,
+            numBucket.to_spark() if isinstance(numBucket, Column) else numBucket,
         )
     )

@@ -3,16 +3,16 @@ from typing import Any
 import pyspark.sql
 from pyspark.sql import Row
 
-from typespark.dataframe import BaseDataFrame
+from typespark.dataframe import DataFrame
 
 
-def collect_values(df: pyspark.sql.DataFrame | BaseDataFrame):
-    if isinstance(df, BaseDataFrame):
+def collect_values(df: pyspark.sql.DataFrame | DataFrame):
+    if isinstance(df, DataFrame):
         df = df.to_df()
     return [row.asDict() for row in df.collect()]
 
 
-def collect_column(df: pyspark.sql.DataFrame | BaseDataFrame, column: str) -> list[Any]:
+def collect_column(df: pyspark.sql.DataFrame | DataFrame, column: str) -> list[Any]:
     return [v[column] for v in collect_values(df)]
 
 

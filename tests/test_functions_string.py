@@ -11,7 +11,7 @@ import typespark
 from tests.conftest import requires_spark4
 from tests.utils import collect_column
 from typespark import functions as tsf
-from typespark.columns.array import TypedArrayType
+from typespark.columns.array import Array
 
 
 def test_concat(spark: SparkSession):
@@ -55,7 +55,7 @@ def test_concat_arrays(spark: SparkSession):
     assert isinstance(schema.elementType, IntegerType)
 
     col = tsf.concat(df.a, df.b)
-    assert isinstance(col, TypedArrayType)
+    assert isinstance(col, Array)
     assert col._elem_type is typespark.Int
 
 
@@ -460,7 +460,7 @@ def test_reverse_string(spark: SparkSession):
 
 def test_reverse_array(spark: SparkSession):
     class Arrays(typespark.DataFrame):
-        a: TypedArrayType[typespark.Int]
+        a: Array[typespark.Int]
 
     df = Arrays.from_df(
         spark.createDataFrame([Row(a=[1, 2, 3])], schema=Arrays.generate_schema())

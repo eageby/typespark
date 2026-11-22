@@ -4,10 +4,10 @@ from pyspark.sql import functions as F
 
 from tests.utils import collect_values
 from typespark import Int, String
-from typespark.dataframe import BaseDataFrame
+from typespark.dataframe import DataFrame
 
 
-class Score(BaseDataFrame):
+class Score(DataFrame):
     g: String
     v: Int
 

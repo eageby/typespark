@@ -8,7 +8,7 @@ from pyspark.sql import Row
 from pyspark.sql import functions as F
 
 from tests.conftest import Person
-from typespark import BaseDataFrame, Int, LazyDataFrameError, String
+from typespark import DataFrame, Int, LazyDataFrameError, String
 from typespark.columns.struct import Struct
 from typespark.metadata import field
 
@@ -18,7 +18,7 @@ class _Addr(Struct):
     zip: String
 
 
-class _Cust(BaseDataFrame):
+class _Cust(DataFrame):
     id: Int
     address: _Addr
 
@@ -27,7 +27,7 @@ class _AliasedAddr(Struct):
     city: String = field(df_alias="city_raw")
 
 
-class _AliasedCust(BaseDataFrame):
+class _AliasedCust(DataFrame):
     id: Int
     address: _AliasedAddr = field(df_alias="addr_raw")
 

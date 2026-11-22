@@ -1,4 +1,4 @@
-"""Tests for typed operator overloads on TypedColumn primitives."""
+"""Tests for typed operator overloads on Column primitives."""
 
 import datetime
 
@@ -6,7 +6,7 @@ import pytest
 from pyspark.sql import Row
 
 from tests.utils import collect_column
-from typespark import BaseDataFrame
+from typespark import DataFrame
 from typespark.columns.primitives import (
     Bool,
     Date,
@@ -22,33 +22,33 @@ from typespark.columns.primitives import (
 # ---------------------------------------------------------------------------
 
 
-class NumFrame(BaseDataFrame):
+class NumFrame(DataFrame):
     a: Integer
     b: Integer
 
 
-class FloatFrame(BaseDataFrame):
+class FloatFrame(DataFrame):
     x: Double
     y: Double
 
 
-class StrFrame(BaseDataFrame):
+class StrFrame(DataFrame):
     s: String
 
 
-class BoolFrame(BaseDataFrame):
+class BoolFrame(DataFrame):
     flag: Bool
 
 
-class DateFrame(BaseDataFrame):
+class DateFrame(DataFrame):
     d: Date
 
 
-class TsFrame(BaseDataFrame):
+class TsFrame(DataFrame):
     ts: Timestamp
 
 
-class TsNtzFrame(BaseDataFrame):
+class TsNtzFrame(DataFrame):
     ts: TimestampNTZ
 
 

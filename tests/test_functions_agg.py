@@ -5,8 +5,8 @@ from pyspark.sql import Row, SparkSession
 from pyspark.sql.types import ArrayType, DecimalType, DoubleType, LongType
 
 import typespark as ts
-from typespark import BaseDataFrame
-from typespark.columns.array import TypedArrayType
+from typespark import DataFrame
+from typespark.columns.array import Array
 from typespark.columns.primitives import Double, Integer, Long, String
 from typespark.functions.aggregates import (
     approx_count_distinct,
@@ -37,7 +37,7 @@ from typespark.functions.aggregates import (
 # ---------------------------------------------------------------------------
 
 
-class NumFrame(BaseDataFrame):
+class NumFrame(DataFrame):
     name: ts.String
     age: ts.Int
     score: ts.Double
@@ -145,7 +145,7 @@ def test_sum_integer_returns_long(num_frame: NumFrame) -> None:
 
 
 def test_sum_long_returns_long(num_frame: NumFrame) -> None:
-    class LFrame(BaseDataFrame):
+    class LFrame(DataFrame):
         v: ts.Long
 
     spark = num_frame.to_df().sparkSession
@@ -183,7 +183,7 @@ def test_sum_integer_spark_type(num_frame: NumFrame) -> None:
 def test_sum_return_types(
     spark: SparkSession, func, field, expected, spark_type
 ) -> None:
-    class AllNums(BaseDataFrame):
+    class AllNums(DataFrame):
         s: ts.Short
         i: ts.Integer
         lg: ts.Long
@@ -215,7 +215,7 @@ def test_sum_distinct_integer_returns_long(num_frame: NumFrame) -> None:
 
 
 def test_sum_distinct_long_returns_long(num_frame: NumFrame) -> None:
-    class LFrame(BaseDataFrame):
+    class LFrame(DataFrame):
         v: ts.Long
 
     spark = num_frame.to_df().sparkSession
@@ -325,7 +325,7 @@ def test_covar_samp_returns_double(num_frame: NumFrame) -> None:
 
 def test_collect_list_returns_array(num_frame: NumFrame) -> None:
     result = collect_list(num_frame.age)
-    assert isinstance(result, TypedArrayType)
+    assert isinstance(result, Array)
 
 
 def test_collect_list_elem_type(num_frame: NumFrame) -> None:
@@ -358,7 +358,7 @@ def test_collect_list_value(num_frame: NumFrame) -> None:
 
 def test_collect_set_returns_array(num_frame: NumFrame) -> None:
     result = collect_set(num_frame.age)
-    assert isinstance(result, TypedArrayType)
+    assert isinstance(result, Array)
 
 
 def test_collect_set_elem_type(num_frame: NumFrame) -> None:

@@ -2,12 +2,12 @@ from typing import Self, dataclass_transform
 
 import attr
 import attrs
-from pyspark.sql import Column
+import pyspark.sql
 from pyspark.sql.functions import from_json, lit, struct
 from pyspark.sql.types import StringType, StructType
 
 from typespark._base import _Base
-from typespark.columns import TypedColumn
+from typespark.columns import Column
 from typespark.columns.utils import is_typed_column_type
 from typespark.metadata import decimal, field, foreign_key, primary_key
 from typespark.utils import get_field_name, unwrap_origin
@@ -17,9 +17,9 @@ from typespark.utils import get_field_name, unwrap_origin
     field_specifiers=(attrs.field, attr.ib, decimal, foreign_key, primary_key, field),
     frozen_default=True,
 )
-class Struct(TypedColumn[StructType], _Base):
+class Struct(Column[StructType], _Base):
     @classmethod
-    def wrap(cls, c: Column) -> "Self":
+    def wrap(cls, c: pyspark.sql.Column) -> "Self":
         self = cls._build(c)
         object.__setattr__(self, "_col", c)  # Circumventing frozen
         return self
@@ -39,7 +39,7 @@ class Struct(TypedColumn[StructType], _Base):
             ),
         )
 
-    def fields(self) -> dict[str, TypedColumn]:
+    def fields(self) -> dict[str, Column]:
         return attrs.asdict(self, filter=lambda f, _: is_typed_column_type(f.type))
 
     @classmethod
@@ -48,6 +48,6 @@ class Struct(TypedColumn[StructType], _Base):
 
     @classmethod
     def from_json(
-        cls, json: TypedColumn[StringType], options: dict[str, str] | None = None
+        cls, json: Column[StringType], options: dict[str, str] | None = None
     ) -> Self:
         return cls.wrap(from_json(json.to_spark(), cls.generate_schema(), options))

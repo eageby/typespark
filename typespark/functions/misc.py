@@ -60,11 +60,11 @@ def from_json[T: ts.Struct](
 
 
 @overload
-def from_json[E: ts.TypedColumn](
+def from_json[E: ts.Column](
     col: ts.String,
-    schema: type[ts.TypedArrayType[E]],
+    schema: type[ts.Array[E]],
     options: dict[str, str] | None = None,
-) -> ts.TypedArrayType[E]: ...
+) -> ts.Array[E]: ...
 
 
 @overload
@@ -77,7 +77,7 @@ def from_json(
 
 def from_json[T: ts.Struct](
     col: ts.String,
-    schema: type[T] | type[ts.TypedArrayType] | types.StructType,
+    schema: type[T] | type[ts.Array] | types.StructType,
     options: dict[str, str] | None = None,
 ) -> ts.Column | T:
     """Parses a JSON string column into a struct or array.
@@ -90,7 +90,7 @@ def from_json[T: ts.Struct](
     """
     if isinstance(schema, type) and issubclass(schema, ts.Struct):
         return schema.from_json(col, options)
-    if isinstance(schema, type) and issubclass(schema, ts.TypedArrayType):
+    if isinstance(schema, type) and issubclass(schema, ts.Array):
         arr_schema = schema.generate_schema()
         return schema.wrap(F.from_json(col.to_spark(), arr_schema, options))
     return ts.Column.wrap(F.from_json(col.to_spark(), schema, options))

@@ -9,13 +9,13 @@ from attr import AttrsInstance
 from pyspark.sql.types import ArrayType, DataType, StructField, StructType
 from simple_parsing import docstring
 
-from typespark.columns import TypedColumn, is_typed_column_type
-from typespark.columns.array import TypedArrayType
+from typespark.columns import Column, is_typed_column_type
+from typespark.columns.array import Array
 from typespark.metadata import MetaData
 
 if TYPE_CHECKING:
     from typespark._base import _Base
-    from typespark.dataframe import BaseDataFrame
+    from typespark.dataframe import DataFrame
 
 
 def _extract_items(attrs_instance: AttrsInstance, *extract_keys: Iterable[str]):
@@ -52,7 +52,7 @@ def _schema_for_elem(elem: type, m: MetaData) -> DataType:
     if attrs.has(elem):
         return generate_schema(elem)  # type: ignore
     try:
-        if issubclass(elem, TypedArrayType):
+        if issubclass(elem, Array):
             inner = elem._elem_type
             if inner is None:
                 raise ValueError(
@@ -76,10 +76,10 @@ def get_type_instance(field: attrs.Attribute, m: MetaData) -> DataType:
     if attrs.has(tp):
         return generate_schema(tp)  # type: ignore
 
-    # Array — guard issubclass against GenericAlias (e.g. TypedColumn[T])
+    # Array — guard issubclass against GenericAlias (e.g. Column[T])
     origin = getattr(tp, "__origin__", tp)
     try:
-        is_array = issubclass(origin, TypedArrayType)
+        is_array = issubclass(origin, Array)
     except TypeError:
         is_array = False
 
@@ -94,7 +94,7 @@ def get_type_instance(field: attrs.Attribute, m: MetaData) -> DataType:
     if data_type_cls is not None:
         return _kwarg_safe_call(data_type_cls, m)
 
-    # Fallback: bare TypedColumn[T] — extract T from generic args
+    # Fallback: bare Column[T] — extract T from generic args
     args = get_args(tp)
     if args:
         t = args[0]
@@ -105,12 +105,12 @@ def get_type_instance(field: attrs.Attribute, m: MetaData) -> DataType:
 
     raise ValueError(
         f"Cannot determine DataType for field '{field.name}' with type {tp!r}. "
-        "Use a primitive subclass (String, Integer, …) or bare TypedColumn[SomeDataType]."
+        "Use a primitive subclass (String, Integer, …) or bare Column[SomeDataType]."
     )
 
 
 def _construct_struct_field(
-    cls: type[BaseDataFrame | TypedColumn | _Base], field: attrs.Attribute
+    cls: type[DataFrame | Column | _Base], field: attrs.Attribute
 ):
     m = MetaData(**field.metadata)
     name = m.df_alias or field.name

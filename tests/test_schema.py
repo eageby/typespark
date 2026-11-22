@@ -147,7 +147,7 @@ def test_explicit_df_alias_overrides_field_transformer():
 
 
 def test_schema_bare_typed_column_class():
-    """Bare TypedColumn[T] with a DataType class should resolve via get_args fallback."""
+    """Bare Column[T] with a DataType class should resolve via get_args fallback."""
 
     class Data(ts.DataFrame):
         a: ts.Column[ShortType]
@@ -157,7 +157,7 @@ def test_schema_bare_typed_column_class():
 
 
 def test_schema_bare_typed_column_instance():
-    """Bare TypedColumn[T] with a DataType instance should be returned as-is."""
+    """Bare Column[T] with a DataType instance should be returned as-is."""
 
     class Data(ts.DataFrame):
         a: ts.Column[NullType()]  # type: ignore

@@ -68,10 +68,10 @@ class InvalidDefaultColumnError(TypeError):
 
         msg = (
             f"Default for {model.__name__}.{field_name} must be a "
-            "TypedColumn. "
+            "Column. "
             f"Got {type(default_value).__name__}: {default_value!r}. "
             f"Field alias: {field_alias!r}. "
-            f"Use factory=lambda: <TypedColumn>(...) for a lazy default."
+            f"Use factory=lambda: <Column>(...) for a lazy default."
         )
         super().__init__(msg)
 

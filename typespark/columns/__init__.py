@@ -1,7 +1,8 @@
 __all__ = [
-    "ArrayOf",
+    "Array",
     "Binary",
     "Bool",
+    "Column",
     "Date",
     "Decimal",
     "Double",
@@ -15,12 +16,10 @@ __all__ = [
     "StringOf",
     "Timestamp",
     "TimestampNTZ",
-    "TypedArrayType",
-    "TypedColumn",
     "is_typed_column_type",
 ]
 
-from .array import ArrayOf, TypedArrayType
+from .array import Array
 from .columns import *
 from .primitives import (
     Binary,

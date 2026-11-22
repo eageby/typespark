@@ -3,8 +3,8 @@
 import pyspark.sql.functions as F
 from pyspark.sql.types import IntegerType, LongType, StringType
 
-from typespark.columns.array import ArrayOf, TypedArrayType
-from typespark.columns.columns import TypedColumn
+from typespark.columns.array import Array
+from typespark.columns.columns import Column
 from typespark.columns.primitives import Integer, String
 
 # ── Primitive subclassing ─────────────────────────────────────────────────────
@@ -16,8 +16,8 @@ def test_primitive_has_data_type():
 
 
 def test_primitive_is_subclass_of_typed_column():
-    assert issubclass(String, TypedColumn)
-    assert issubclass(Integer, TypedColumn)
+    assert issubclass(String, Column)
+    assert issubclass(Integer, Column)
 
 
 def test_explicit_subclass_inherits_data_type():
@@ -26,7 +26,7 @@ def test_explicit_subclass_inherits_data_type():
 
     assert MyString._data_type is StringType
     assert issubclass(MyString, String)
-    assert issubclass(MyString, TypedColumn)
+    assert issubclass(MyString, Column)
 
 
 def test_explicit_subclass_with_override():
@@ -37,36 +37,32 @@ def test_explicit_subclass_with_override():
     assert issubclass(MyInteger, Integer)
 
 
-# ── Array[T] class caching ────────────────────────────────────────────────────
-
-
-def test_array_of_is_deprecated_alias_of_array():
-    with pytest.warns(DeprecationWarning, match=r"use ts\.Array\[T\]"):
-        cls = ts.ArrayOf(String)
-    assert cls is ts.Array[String]
+# ── Array[T] class caching ───────────────────────────────────────────────────
 
 
 def test_array_of_sets_elem_type():
-    assert ts.Array[String]._elem_type is String
+    assert Array[String]._elem_type is String
 
 
 def test_array_of_is_cached():
-    assert ts.Array[String] is ts.Array[String]
-    assert ts.Array[Integer] is ts.Array[Integer]
+    assert Array[String] is Array[String]
+    assert Array[Integer] is Array[Integer]
 
 
 def test_array_class_getitem_delegates_to_array_of():
-    assert ts.Array[String] is ts.Array[String]
-    assert ts.Array[Integer] is ts.Array[Integer]
+    import typespark as ts
+
+    assert ts.Array[String] is Array[String]
+    assert ts.Array[Integer] is Array[Integer]
 
 
 def test_array_of_different_types_are_distinct():
-    assert ts.Array[String] is not ts.Array[Integer]
+    assert Array[String] is not Array[Integer]
 
 
 def test_array_of_is_subclass_of_typed_array_type():
-    assert issubclass(ts.Array[String], TypedArrayType)
-    assert issubclass(ts.Array[String], TypedColumn)
+    assert issubclass(Array[String], Array)
+    assert issubclass(Array[String], Column)
 
 
 # ── __init__ casting and wrap ─────────────────────────────────────────────────
@@ -87,9 +83,9 @@ def test_wrap_preserves_original_type(spark):
 
 
 def test_base_typed_column_init_does_not_cast(spark):
-    # TypedColumn base has no _data_type, so no cast should happen
+    # Column base has no _data_type, so no cast should happen
     raw = spark.range(1)  # id: LongType
-    col = TypedColumn(raw["id"])
+    col = Column(raw["id"])
     df = raw.select(col.to_spark().alias("v"))
     assert df.schema["v"].dataType == LongType()
 
@@ -119,7 +115,7 @@ def test_unnamed_columns_hash_by_identity(spark):
 
 
 def test_explode_unnamed_needs_no_name():
-    col = ArrayOf(String)(F.col("tags"))
+    col = Array[String](F.col("tags"))
     assert col.explode()._generator is not None
 
 
@@ -127,14 +123,14 @@ def test_explode_unnamed_needs_no_name():
 
 
 def test_dataframe_subclass_runs_mixin_init_subclass():
-    from typespark.dataframe import BaseDataFrame
+    from typespark.dataframe import DataFrame
 
     class Hooked:
         def __init_subclass__(cls, **kwargs):
             super().__init_subclass__(**kwargs)
             cls.hooked = True
 
-    class Frame(BaseDataFrame, Hooked):
+    class Frame(DataFrame, Hooked):
         a: String
 
     assert Frame.hooked is True  # type: ignore[attr-defined]

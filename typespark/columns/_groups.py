@@ -7,14 +7,14 @@ from pyspark.sql.types import DataType
 
 if TYPE_CHECKING:
     # Type-only: columns.py imports this module, so a runtime import is circular.
-    from typespark.columns import TypedColumn
+    from typespark.columns import Column
 
 
 class _GroupBase:
-    column: TypedColumn
+    column: Column
     _alias: str
 
-    def __init__(self, column: TypedColumn) -> None:
+    def __init__(self, column: Column) -> None:
         self.column = column
 
     def to_spark(self) -> pyspark.sql.Column:
@@ -89,19 +89,19 @@ class _AggregateMixin:
         return super().to_spark()  # type: ignore[misc]
 
 
-_agg_cls_cache: dict[type, type[TypedColumn[Any]]] = {}
+_agg_cls_cache: dict[type, type[Column[Any]]] = {}
 
 
 def _make_aggregate(target_cls: type, spark_col: pyspark.sql.Column):
     """Return an instance of a dynamic subclass of *target_cls* that also
     inherits from ``_AggregateMixin``.
 
-    Uses ``TypedColumn.wrap`` to skip the per-type cast — the Spark agg
+    Uses ``Column.wrap`` to skip the per-type cast — the Spark agg
     expression already carries the right type.
     """
     if target_cls not in _agg_cls_cache:
         _agg_cls_cache[target_cls] = cast(
-            "type[TypedColumn[Any]]",
+            "type[Column[Any]]",
             type(
                 f"_Agg{target_cls.__name__}",
                 (_AggregateMixin, target_cls),

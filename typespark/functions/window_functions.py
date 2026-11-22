@@ -1,7 +1,7 @@
 import pyspark.sql.functions as F
 
 import typespark
-from typespark.columns.columns import TypedColumn
+from typespark.columns.columns import Column
 
 __all__ = []
 
@@ -30,7 +30,7 @@ def row_number() -> typespark.Int:
     return typespark.Int.wrap(F.row_number())
 
 
-def lag[C: TypedColumn](
+def lag[C: Column](
     col: C,
     offset: int = 1,
     default: C | None = None,
@@ -44,7 +44,7 @@ def lag[C: TypedColumn](
     return type(col).wrap(F.lag(col.to_spark(), offset))
 
 
-def lead[C: TypedColumn](
+def lead[C: Column](
     col: C,
     offset: int = 1,
     default: C | None = None,
@@ -82,7 +82,7 @@ def cume_dist() -> typespark.Double:
     return typespark.Double.wrap(F.cume_dist())
 
 
-def nth_value[C: TypedColumn](col: C, offset: int, ignoreNulls: bool = False) -> C:
+def nth_value[C: Column](col: C, offset: int, ignoreNulls: bool = False) -> C:
     """Returns the value of `col` at the `offset`-th row of the window frame (1-based).
 
     Wrapper for :func:`pyspark.sql.functions.nth_value`.

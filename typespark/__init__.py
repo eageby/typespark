@@ -1,17 +1,13 @@
 __all__ = [  # noqa: RUF022 — grouped by kind, see the comments
     # Core types
-    "TypedColumn",
-    "TypedArrayType",
-    "ArrayOf",
+    "Column",
+    "Array",
     "Struct",
-    "BaseDataFrame",
+    "DataFrame",
     "Window",
     "WindowSpec",
     # Type aliases
-    "Array",
     "Bool",
-    "Column",
-    "DataFrame",
     "String",
     "StringOf",
     "Binary",
@@ -51,7 +47,7 @@ from typespark._exceptions import (
     LazyDataFrameError,
     MissingColumnError,
 )
-from typespark.columns import ArrayOf, TypedArrayType, TypedColumn
+from typespark.columns import Array, Column
 from typespark.columns.primitives import (
     Binary,
     Bool,
@@ -69,13 +65,10 @@ from typespark.columns.primitives import (
     TimestampNTZ,
 )
 from typespark.columns.struct import Struct
-from typespark.dataframe import BaseDataFrame
+from typespark.dataframe import DataFrame
 from typespark.metadata import decimal, field, foreign_key, primary_key
 from typespark.window import Window, WindowSpec
 
 from .literals import bool_literal, int_literal, string_literal
 
-Array = TypedArrayType
-Column = TypedColumn
-DataFrame = BaseDataFrame
 Int = Integer

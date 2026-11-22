@@ -2,7 +2,7 @@ import inspect
 from collections.abc import Callable
 from typing import cast, overload
 
-from pyspark.sql import Column
+import pyspark.sql
 from pyspark.sql import functions as F
 
 import typespark as ts
@@ -16,7 +16,7 @@ def filter[T: ts.Column](col: ts.Array[T], f: Callable[[T], ts.Bool]) -> ts.Arra
     """
     elem_type = col._require_elem_type()
 
-    def _spark_compatible_function(x: Column) -> Column:
+    def _spark_compatible_function(x: pyspark.sql.Column) -> pyspark.sql.Column:
         return f(elem_type.wrap(x)).to_spark()
 
     return type(col).wrap(F.filter(col.to_spark(), _spark_compatible_function))
@@ -33,7 +33,9 @@ def aggregate[T: ts.Column, I: ts.Column](
     elem_type = col._require_elem_type()
     acc_type = type(init)
 
-    def _spark_compatible_function(acc: Column, elem: Column) -> Column:
+    def _spark_compatible_function(
+        acc: pyspark.sql.Column, elem: pyspark.sql.Column
+    ) -> pyspark.sql.Column:
         return f(acc_type.wrap(acc), elem_type.wrap(elem)).to_spark()
 
     return type(init).wrap(
@@ -64,7 +66,7 @@ def transform[I: ts.Column, O: ts.Column](
     Wrapper for :func:`pyspark.sql.functions.transform`.
     """
     elem_type = col._require_elem_type()
-    spark_function: Callable[..., Column]
+    spark_function: Callable[..., pyspark.sql.Column]
 
     if len(inspect.signature(f).parameters) == 2:
         f2 = cast(Callable[[I, ts.Integer], O], f)
@@ -76,7 +78,9 @@ def transform[I: ts.Column, O: ts.Column](
             )
         )
 
-        def _with_index(x: Column, i: Column) -> Column:
+        def _with_index(
+            x: pyspark.sql.Column, i: pyspark.sql.Column
+        ) -> pyspark.sql.Column:
             return f2(elem_type.wrap(x), ts.Integer.wrap(i)).to_spark()
 
         spark_function = _with_index
@@ -85,7 +89,7 @@ def transform[I: ts.Column, O: ts.Column](
         f1 = cast(Callable[[I], O], f)
         output_elem_type = type(f1(elem_type.wrap(F.col("__probe__"))))
 
-        def _without_index(x: Column) -> Column:
+        def _without_index(x: pyspark.sql.Column) -> pyspark.sql.Column:
             return f1(elem_type.wrap(x)).to_spark()
 
         spark_function = _without_index

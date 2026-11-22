@@ -1,10 +1,10 @@
 import pytest
 
 from tests.utils import collect_column
-from typespark import BaseDataFrame, Integer, TypedColumn
+from typespark import Column, DataFrame, Integer
 
 
-class Data(BaseDataFrame):
+class Data(DataFrame):
     a: Integer
     b: Integer
 
@@ -37,5 +37,5 @@ def test_arithmetic_ops(df: Data, op, expected):
 
     result_values = collect_column(tf, "result")
 
-    assert isinstance(result, TypedColumn)
+    assert isinstance(result, Column)
     assert result_values == expected

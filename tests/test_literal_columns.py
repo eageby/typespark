@@ -9,10 +9,10 @@ from pyspark.sql.types import IntegerType, StringType, StructField, StructType
 
 from tests.utils import collect_values
 from typespark import Integer, IntOf, String, StringOf
-from typespark.dataframe import BaseDataFrame
+from typespark.dataframe import DataFrame
 
 
-class Ticket(BaseDataFrame):
+class Ticket(DataFrame):
     id: String
     status: StringOf[Literal["open", "closed"]]
     priority: IntOf[Literal[1, 2, 3]]
@@ -80,9 +80,9 @@ def test_string_of_mypy_rejects_values_outside_literal(tmp_path):
         """
         from typing import Literal
         from typespark import StringOf
-        from typespark.dataframe import BaseDataFrame
+        from typespark.dataframe import DataFrame
 
-        class Ticket(BaseDataFrame):
+        class Ticket(DataFrame):
             status: StringOf[Literal["open", "closed"]]
 
         def check(t: Ticket) -> None:
@@ -143,9 +143,9 @@ def test_int_of_mypy_rejects_values_outside_literal(tmp_path):
         """
         from typing import Literal
         from typespark import Integer, IntOf
-        from typespark.dataframe import BaseDataFrame
+        from typespark.dataframe import DataFrame
 
-        class Ticket(BaseDataFrame):
+        class Ticket(DataFrame):
             priority: IntOf[Literal[1, 2, 3]]
 
         def check(t: Ticket) -> None:
@@ -167,7 +167,7 @@ def test_int_of_mypy_rejects_values_outside_literal(tmp_path):
 
 
 def test_wrap_plain_column_as_literal(spark: SparkSession):
-    class Raw(BaseDataFrame):
+    class Raw(DataFrame):
         code: Integer
         label: String
 
@@ -191,9 +191,9 @@ def test_mypy_rejects_plain_vs_literal_comparison(tmp_path):
         """
         from typing import Literal
         from typespark import Integer, IntOf, Long, String, StringOf
-        from typespark.dataframe import BaseDataFrame
+        from typespark.dataframe import DataFrame
 
-        class T(BaseDataFrame):
+        class T(DataFrame):
             e: IntOf[Literal[1, 2]]
             e2: IntOf[Literal[1, 2]]
             other: IntOf[Literal[3]]

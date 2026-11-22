@@ -9,15 +9,15 @@ import typespark as ts
 import typespark.functions as tsf
 from tests.utils import collect_column, collect_values
 from typespark import ExplodeAccessError, Integer, String
-from typespark.columns.array import TypedArrayType
+from typespark.columns.array import Array
 from typespark.columns.struct import Struct
-from typespark.dataframe import BaseDataFrame
+from typespark.dataframe import DataFrame
 from typespark.metadata import field
 
 
 def test_array(array_dataframe):
-    class DataClass(BaseDataFrame):
-        elements: TypedArrayType[Integer]
+    class DataClass(DataFrame):
+        elements: Array[Integer]
 
     df = DataClass.from_df(array_dataframe)
 
@@ -29,8 +29,8 @@ def test_array(array_dataframe):
 
 
 def test_array_explode(array_dataframe):
-    class DataClass(BaseDataFrame):
-        elements: TypedArrayType[Integer]
+    class DataClass(DataFrame):
+        elements: Array[Integer]
 
     df = DataClass.from_df(array_dataframe)
 
@@ -49,8 +49,8 @@ def test_array_struct(array_struct_dataframe):
         name_: String = field(df_alias="name")
         age: Integer
 
-    class DataClass(BaseDataFrame):
-        elements: TypedArrayType[Nested]
+    class DataClass(DataFrame):
+        elements: Array[Nested]
 
     df = DataClass.from_df(array_struct_dataframe)
 
@@ -67,8 +67,8 @@ def test_array_struct_multiple(array_struct_dataframe):
         name_: String = field(df_alias="name")
         age: Integer
 
-    class DataClass(BaseDataFrame):
-        elements: TypedArrayType[Nested]
+    class DataClass(DataFrame):
+        elements: Array[Nested]
 
     df = DataClass.from_df(array_struct_dataframe)
 
@@ -90,12 +90,12 @@ def test_array_struct_to_new(array_struct_dataframe):
         name_: String = field(df_alias="name")
         age: Integer
 
-    class New(BaseDataFrame):
+    class New(DataFrame):
         n: String = field(df_alias="name")
         age: Integer
 
-    class DataClass(BaseDataFrame):
-        elements: TypedArrayType[Nested]
+    class DataClass(DataFrame):
+        elements: Array[Nested]
 
     df = DataClass.from_df(array_struct_dataframe)
 
@@ -117,12 +117,12 @@ def test_array_struct_to_new_with_cast(array_struct_dataframe):
         name_: String = field(df_alias="name")
         age: Integer
 
-    class New(BaseDataFrame):
+    class New(DataFrame):
         n: String = field(df_alias="name")
         age: String
 
-    class DataClass(BaseDataFrame):
-        elements: TypedArrayType[Nested]
+    class DataClass(DataFrame):
+        elements: Array[Nested]
 
     df = DataClass.from_df(array_struct_dataframe)
 
@@ -179,9 +179,9 @@ class _Nested(Struct):
     age: Integer
 
 
-class _IdArray(BaseDataFrame):
+class _IdArray(DataFrame):
     id: Integer
-    elements: TypedArrayType[_Nested]
+    elements: Array[_Nested]
 
 
 def test_explode_with_plain_column(id_array_struct_dataframe):
@@ -251,7 +251,7 @@ def test_explode_whole_element_in_select(id_array_struct_dataframe):
 
 
 def test_explode_whole_struct_into_constructor(id_array_struct_dataframe):
-    class Out(BaseDataFrame):
+    class Out(DataFrame):
         id: Integer
         person: _Nested
 
@@ -267,7 +267,7 @@ def test_explode_whole_struct_into_constructor(id_array_struct_dataframe):
 def test_explode_mixed_accesses_share_one_explode(id_array_struct_dataframe):
     """Several explode() calls on one array produce one row per element."""
 
-    class Out(BaseDataFrame):
+    class Out(DataFrame):
         id: Integer
         name: String
         age: Integer
@@ -292,7 +292,7 @@ def test_explode_mixed_accesses_share_one_explode(id_array_struct_dataframe):
 def test_explode_computed_array(id_array_struct_dataframe):
     """A computed (unnamed) array explodes without naming it first."""
 
-    class Out(BaseDataFrame):
+    class Out(DataFrame):
         id: Integer
         n: Integer
 
@@ -311,9 +311,9 @@ def test_explode_access_outside_lambda_raises(id_array_struct_dataframe):
 
 
 def test_explode_two_arrays_raises(spark):
-    class Two(BaseDataFrame):
-        a: TypedArrayType[Integer]
-        b: TypedArrayType[Integer]
+    class Two(DataFrame):
+        a: Array[Integer]
+        b: Array[Integer]
 
     df = Two.from_df(spark.createDataFrame([([1], [2])], "a array<int>, b array<int>"))
 
@@ -322,14 +322,14 @@ def test_explode_two_arrays_raises(spark):
 
 
 def test_bare_typed_array_type_no_error(spark):
-    """Regression: bare TypedArrayType(col) must not raise AttributeError."""
+    """Regression: bare Array(col) must not raise AttributeError."""
     col = F.array(F.lit(1), F.lit(2))
     with warnings.catch_warnings(record=True) as w:
         warnings.simplefilter("always")
-        instance = TypedArrayType(col)
+        instance = Array(col)
     assert instance is not None
     assert any(issubclass(warning.category, UserWarning) for warning in w), (
-        "Expected a UserWarning when constructing bare TypedArrayType"
+        "Expected a UserWarning when constructing bare Array"
     )
 
 
@@ -341,12 +341,12 @@ def decimal_strings(spark):
     )
 
 
-class _Raw(BaseDataFrame):
+class _Raw(DataFrame):
     flat: ts.Array[ts.String]
     nested: ts.Array[ts.Array[ts.String]]
 
 
-class _Amounts(BaseDataFrame):
+class _Amounts(DataFrame):
     amounts: ts.Array[ts.Decimal] = ts.decimal(18, 4)
 
 
@@ -371,7 +371,7 @@ def test_array_decimal_precision_scale_matches_target_schema(decimal_strings):
 
 
 def test_nested_array_decimal_precision_scale(decimal_strings):
-    class Nested(BaseDataFrame):
+    class Nested(DataFrame):
         nested: ts.Array[ts.Array[ts.Decimal]] = ts.decimal(18, 4)
 
     raw = _Raw.from_df(decimal_strings)
@@ -388,7 +388,7 @@ def test_array_precision_on_non_decimal_raises():
 
 
 def test_array_decimal_explode_and_get_item(decimal_strings):
-    class Amount(BaseDataFrame):
+    class Amount(DataFrame):
         amount: ts.Decimal = ts.decimal(18, 4)
 
     raw = _Raw.from_df(decimal_strings)
@@ -409,7 +409,7 @@ def test_cast_to_array_decimal_keeps_element_type(decimal_strings):
     raw = _Raw.from_df(decimal_strings)
     amounts = raw.flat.cast(ArrayType(DecimalType(18, 4)))
 
-    assert isinstance(amounts, TypedArrayType)
+    assert isinstance(amounts, Array)
     assert isinstance(amounts.getItem(0), ts.Decimal)
     exploded = raw.select(amounts.explode().alias("flat"))
     assert [str(v) for v in collect_column(exploded, "flat")] == ["1.2345", "2.5000"]

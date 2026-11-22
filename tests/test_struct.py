@@ -11,7 +11,7 @@ from tests.conftest import Person
 from tests.utils import collect_values
 from typespark import Int, Integer, MissingColumnError, String
 from typespark.columns.struct import Struct
-from typespark.dataframe import BaseDataFrame
+from typespark.dataframe import DataFrame
 from typespark.metadata import field
 
 
@@ -20,7 +20,7 @@ def test_struct_access(struct_dataframe):
         age: String
         name_: String = field(df_alias="name")
 
-    class DataClass(BaseDataFrame):
+    class DataClass(DataFrame):
         struct: Nested
 
     df = DataClass.from_df(struct_dataframe)
@@ -38,7 +38,7 @@ def test_struct_access_with_alias(struct_dataframe):
         name_: String = field(df_alias="name")
         age: String
 
-    class DataClass(BaseDataFrame):
+    class DataClass(DataFrame):
         struct: Nested
 
     df = DataClass.from_df(struct_dataframe).alias("a")
@@ -56,7 +56,7 @@ def test_struct_select(struct_dataframe):
         name_: String = field(df_alias="name")
         age: String
 
-    class DataClass(BaseDataFrame):
+    class DataClass(DataFrame):
         struct: Nested
 
     df = DataClass.from_df(struct_dataframe).alias("a")
@@ -77,7 +77,7 @@ def test_init_struct_in_struct(person: Person):
     class Main(Struct):
         info: Nested
 
-    class Data(BaseDataFrame):
+    class Data(DataFrame):
         person: Main
 
     result = Data(
@@ -97,7 +97,7 @@ def test_struct_init(person: Person):
         name_: String = field(df_alias="name")
         age: Integer
 
-    class Container(BaseDataFrame):
+    class Container(DataFrame):
         person: PersonStruct
 
     result = Container(
@@ -117,7 +117,7 @@ def test_struct_init_alias(person: Person):
         n: String = field(df_alias="name")
         a: Integer
 
-    class Container(BaseDataFrame):
+    class Container(DataFrame):
         person: PersonStruct
 
     result = Container(person, person=PersonStruct(n=person.name, a=person.age)).alias(
@@ -149,7 +149,7 @@ def test_missing_struct_subfield_raises(spark: SparkSession):
         zip: String
         city: String  # not present in the DataFrame
 
-    class DataClass(BaseDataFrame):
+    class DataClass(DataFrame):
         address: Address
 
     with pytest.raises(MissingColumnError) as exc_info:
@@ -164,14 +164,14 @@ def test_missing_struct_subfield_raises(spark: SparkSession):
 
 
 def test_array_of_struct_from_json(spark: SparkSession):
-    class Raw(BaseDataFrame):
+    class Raw(DataFrame):
         data: String
 
     class Item(Struct):
         id: Int
         name_: String = field(df_alias="name")
 
-    class Normalized(BaseDataFrame):
+    class Normalized(DataFrame):
         first_id: Int
         first_name: String
 
@@ -197,7 +197,7 @@ def test_struct_null(spark: SparkSession):
         street: String
         city: String
 
-    class Container(BaseDataFrame):
+    class Container(DataFrame):
         address: Address
 
     raw_df = spark.createDataFrame([Row(x=1)])
@@ -214,7 +214,7 @@ def test_struct_wrap(spark: SparkSession):
         street: String
         city: String
 
-    class Container(BaseDataFrame):
+    class Container(DataFrame):
         address: Address
 
     raw_df = spark.createDataFrame([Row(street="Main St", city="Springfield")])
@@ -255,14 +255,14 @@ def test_struct_null_uses_wrap(spark: SparkSession):
 
 
 def test_struct_from_json(spark: SparkSession):
-    class Raw(BaseDataFrame):
+    class Raw(DataFrame):
         data: String
 
     class Data(Struct):
         id: Int
         name_: String = field(df_alias="name")
 
-    class Normalized(BaseDataFrame):
+    class Normalized(DataFrame):
         id: Int
         n: String
 
@@ -285,7 +285,7 @@ def test_missing_struct_subfield_error_points_at_struct_field(spark: SparkSessio
         city: String
         country: String = field(factory=lambda: String("SE"))
 
-    class Customer(BaseDataFrame):
+    class Customer(DataFrame):
         name: String
         address: Address
 

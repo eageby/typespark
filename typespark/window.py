@@ -11,15 +11,15 @@ import pyspark.sql
 from pyspark.sql import Window as _SparkWindow
 from pyspark.sql.window import WindowSpec as _SparkWindowSpec
 
-from typespark.columns.columns import TypedColumn
+from typespark.columns.columns import Column
 
 __all__ = ["Window", "WindowSpec"]
 
-type WindowColumn = TypedColumn | pyspark.sql.Column | str
+type WindowColumn = Column | pyspark.sql.Column | str
 
 
 def _unwrap(cols: tuple[WindowColumn, ...]) -> list[pyspark.sql.Column | str]:
-    return [c.to_spark() if isinstance(c, TypedColumn) else c for c in cols]
+    return [c.to_spark() if isinstance(c, Column) else c for c in cols]
 
 
 class WindowSpec:

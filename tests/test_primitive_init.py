@@ -1,4 +1,4 @@
-"""Tests for primitive TypedColumn construction from Python literals and columns."""
+"""Tests for primitive Column construction from Python literals and columns."""
 
 import datetime
 import decimal

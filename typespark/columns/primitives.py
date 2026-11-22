@@ -19,7 +19,7 @@ from pyspark.sql.types import (
     TimestampType,
 )
 
-from typespark.columns.columns import Bool, TypedColumn
+from typespark.columns.columns import Bool, Column
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -27,8 +27,8 @@ from typespark.columns.columns import Bool, TypedColumn
 
 
 def _unwrap(other: object) -> Any:
-    """Unwrap a TypedColumn to its PySpark Column, or pass through a literal."""
-    return other._col if isinstance(other, TypedColumn) else other  # type: ignore[union-attr]
+    """Unwrap a Column to its PySpark Column, or pass through a literal."""
+    return other._col if isinstance(other, Column) else other  # type: ignore[union-attr]
 
 
 def _expand_isin(cols: tuple[Any, ...]) -> list[Any]:
@@ -49,11 +49,11 @@ def _expand_isin(cols: tuple[Any, ...]) -> list[Any]:
 # ---------------------------------------------------------------------------
 
 
-class _StringOpsMixin(TypedColumn):
-    __hash__ = TypedColumn.__hash__
+class _StringOpsMixin(Column):
+    __hash__ = Column.__hash__
 
-    def __init__(self, col: "pyspark.sql.Column | TypedColumn[Any] | str | None"):
-        if not isinstance(col, (TypedColumn, pyspark.sql.Column)):
+    def __init__(self, col: "pyspark.sql.Column | Column[Any] | str | None"):
+        if not isinstance(col, (Column, pyspark.sql.Column)):
             col = lit(col)
         super().__init__(col)
 
@@ -89,13 +89,11 @@ class _StringOpsMixin(TypedColumn):
         return Bool.wrap(self._col.between(_unwrap(lowerBound), _unwrap(upperBound)))
 
 
-class _DateOpsMixin(TypedColumn):
-    __hash__ = TypedColumn.__hash__
+class _DateOpsMixin(Column):
+    __hash__ = Column.__hash__
 
-    def __init__(
-        self, col: "pyspark.sql.Column | TypedColumn[Any] | datetime.date | None"
-    ):
-        if not isinstance(col, (TypedColumn, pyspark.sql.Column)):
+    def __init__(self, col: "pyspark.sql.Column | Column[Any] | datetime.date | None"):
+        if not isinstance(col, (Column, pyspark.sql.Column)):
             col = lit(col)
         super().__init__(col)
 
@@ -123,13 +121,13 @@ class _DateOpsMixin(TypedColumn):
         return Bool.wrap(self._col.between(_unwrap(lowerBound), _unwrap(upperBound)))
 
 
-class _TimestampOpsMixin(TypedColumn):
-    __hash__ = TypedColumn.__hash__
+class _TimestampOpsMixin(Column):
+    __hash__ = Column.__hash__
 
     def __init__(
-        self, col: "pyspark.sql.Column | TypedColumn[Any] | datetime.datetime | None"
+        self, col: "pyspark.sql.Column | Column[Any] | datetime.datetime | None"
     ):
-        if not isinstance(col, (TypedColumn, pyspark.sql.Column)):
+        if not isinstance(col, (Column, pyspark.sql.Column)):
             col = self._lit(col)
         super().__init__(col)
 
@@ -170,11 +168,11 @@ class _TimestampOpsMixin(TypedColumn):
         )
 
 
-class _BinaryOpsMixin(TypedColumn):
-    __hash__ = TypedColumn.__hash__
+class _BinaryOpsMixin(Column):
+    __hash__ = Column.__hash__
 
-    def __init__(self, col: "pyspark.sql.Column | TypedColumn[Any] | bytes | None"):
-        if not isinstance(col, (TypedColumn, pyspark.sql.Column)):
+    def __init__(self, col: "pyspark.sql.Column | Column[Any] | bytes | None"):
+        if not isinstance(col, (Column, pyspark.sql.Column)):
             col = lit(col)
         super().__init__(col)
 
@@ -190,11 +188,11 @@ class _BinaryOpsMixin(TypedColumn):
 # ---------------------------------------------------------------------------
 
 
-class _IntOpsMixin(TypedColumn):
-    __hash__ = TypedColumn.__hash__
+class _IntOpsMixin(Column):
+    __hash__ = Column.__hash__
 
-    def __init__(self, col: "pyspark.sql.Column | TypedColumn[Any] | int | None"):
-        if not isinstance(col, (TypedColumn, pyspark.sql.Column)):
+    def __init__(self, col: "pyspark.sql.Column | Column[Any] | int | None"):
+        if not isinstance(col, (Column, pyspark.sql.Column)):
             col = lit(col)
         super().__init__(col)
 
@@ -253,13 +251,11 @@ class _IntOpsMixin(TypedColumn):
         return self.__class__.wrap(self._col.__neg__())
 
 
-class _FloatOpsMixin(TypedColumn):
-    __hash__ = TypedColumn.__hash__
+class _FloatOpsMixin(Column):
+    __hash__ = Column.__hash__
 
-    def __init__(
-        self, col: "pyspark.sql.Column | TypedColumn[Any] | int | float | None"
-    ):
-        if not isinstance(col, (TypedColumn, pyspark.sql.Column)):
+    def __init__(self, col: "pyspark.sql.Column | Column[Any] | int | float | None"):
+        if not isinstance(col, (Column, pyspark.sql.Column)):
             col = lit(col)
         super().__init__(col)
 
@@ -310,14 +306,14 @@ class _FloatOpsMixin(TypedColumn):
         return self.__class__.wrap(self._col.__neg__())
 
 
-class _DecimalOpsMixin(TypedColumn):
-    __hash__ = TypedColumn.__hash__
+class _DecimalOpsMixin(Column):
+    __hash__ = Column.__hash__
 
     def __init__(
         self,
-        col: "pyspark.sql.Column | TypedColumn[Any] | int | float | _decimal.Decimal | None",
+        col: "pyspark.sql.Column | Column[Any] | int | float | _decimal.Decimal | None",
     ):
-        if not isinstance(col, (TypedColumn, pyspark.sql.Column)):
+        if not isinstance(col, (Column, pyspark.sql.Column)):
             col = lit(col)
         super().__init__(col)
 
@@ -375,7 +371,7 @@ class _DecimalOpsMixin(TypedColumn):
 # ---------------------------------------------------------------------------
 
 
-class String(_StringOpsMixin, TypedColumn[StringType]):
+class String(_StringOpsMixin, Column[StringType]):
     _data_type = StringType
 
 
@@ -399,7 +395,7 @@ class StringOf[T: str](String):
         return Bool.wrap(self._col.isin(*_expand_isin(cols)))
 
 
-class Decimal(_DecimalOpsMixin, TypedColumn[DecimalType]):
+class Decimal(_DecimalOpsMixin, Column[DecimalType]):
     _data_type = DecimalType
 
     @overload
@@ -409,7 +405,7 @@ class Decimal(_DecimalOpsMixin, TypedColumn[DecimalType]):
     @overload
     def __init__(
         self,
-        c: "pyspark.sql.Column | TypedColumn[Any] | int | float | _decimal.Decimal | None",
+        c: "pyspark.sql.Column | Column[Any] | int | float | _decimal.Decimal | None",
         precision: int = 10,
         scale: int = 0,
     ) -> None:
@@ -421,21 +417,21 @@ class Decimal(_DecimalOpsMixin, TypedColumn[DecimalType]):
             self._col = lit(c).cast(DecimalType(p, s))
         elif precision is not None or scale is not None:
             p, s = 10 if precision is None else precision, 0 if scale is None else scale
-            raw = c.to_spark() if isinstance(c, TypedColumn) else c
+            raw = c.to_spark() if isinstance(c, Column) else c
             self._col = raw.cast(DecimalType(p, s))
         else:
-            self._col = c.to_spark() if isinstance(c, TypedColumn) else c
+            self._col = c.to_spark() if isinstance(c, Column) else c
 
 
-class Binary(_BinaryOpsMixin, TypedColumn[BinaryType]):
+class Binary(_BinaryOpsMixin, Column[BinaryType]):
     _data_type = BinaryType
 
 
-class Short(_IntOpsMixin, TypedColumn[ShortType]):
+class Short(_IntOpsMixin, Column[ShortType]):
     _data_type = ShortType
 
 
-class Integer(_IntOpsMixin, TypedColumn[IntegerType]):
+class Integer(_IntOpsMixin, Column[IntegerType]):
     _data_type = IntegerType
 
 
@@ -475,23 +471,23 @@ class IntOf[T: int](Integer):
         return Integer.wrap(self._col.__neg__())
 
 
-class Long(_IntOpsMixin, TypedColumn[LongType]):
+class Long(_IntOpsMixin, Column[LongType]):
     _data_type = LongType
 
 
-class Float(_FloatOpsMixin, TypedColumn[FloatType]):
+class Float(_FloatOpsMixin, Column[FloatType]):
     _data_type = FloatType
 
 
-class Double(_FloatOpsMixin, TypedColumn[DoubleType]):
+class Double(_FloatOpsMixin, Column[DoubleType]):
     _data_type = DoubleType
 
 
-class Timestamp(_TimestampOpsMixin, TypedColumn[TimestampType]):
+class Timestamp(_TimestampOpsMixin, Column[TimestampType]):
     _data_type = TimestampType
 
 
-class TimestampNTZ(_TimestampOpsMixin, TypedColumn[TimestampNTZType]):
+class TimestampNTZ(_TimestampOpsMixin, Column[TimestampNTZType]):
     _data_type = TimestampNTZType
 
     @staticmethod
@@ -503,7 +499,7 @@ class TimestampNTZ(_TimestampOpsMixin, TypedColumn[TimestampNTZType]):
         return lit(value.isoformat(sep=" ")).cast(TimestampNTZType())
 
 
-class Date(_DateOpsMixin, TypedColumn[DateType]):
+class Date(_DateOpsMixin, Column[DateType]):
     _data_type = DateType
 
 
