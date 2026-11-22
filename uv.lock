@@ -526,7 +526,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "attrs", specifier = ">=25.1.0,<26" },
-    { name = "pyspark", marker = "extra == 'pyspark'", specifier = ">=3.5.2,<4.1" },
+    { name = "pyspark", marker = "extra == 'pyspark'", specifier = ">=3.5.2,<4.4" },
     { name = "simple-parsing", specifier = ">=0.1.7,<0.2" },
     { name = "typing-extensions", specifier = ">=4.15.0" },
 ]

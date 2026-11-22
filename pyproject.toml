@@ -26,7 +26,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-pyspark = ["pyspark>=3.5.2,<4.1"]
+pyspark = ["pyspark>=3.5.2,<4.4"]
 
 [project.urls]
 Repository = "https://github.com/eageby/typespark"
