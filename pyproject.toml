@@ -21,26 +21,16 @@ classifiers = [
 ]
 dependencies = [
     "attrs>=25.1.0,<26",
-    "pyyaml>=6.0.2,<7",
     "simple-parsing>=0.1.7,<0.2",
     "typing-extensions>=4.15.0",
 ]
 
 [project.optional-dependencies]
-pyspark = ["pyspark>=3.5.2,<4.4"]
-datacontract = [
-    "pyspark>=3.5.2,<4.4",
-    "black>=25.1.0,<26",
-    "datacontract-specification>=1.2.0,<2",
-    "click>=8.2.1,<9",
-]
+pyspark = ["pyspark>=3.5.2,<4.1"]
 
 [project.urls]
 Repository = "https://github.com/eageby/typespark"
 Issues = "https://github.com/eageby/typespark/issues"
-
-[project.scripts]
-typespark = "typespark.data_contract.cli:main"
 
 [dependency-groups]
 dev = [
@@ -54,13 +44,9 @@ dev = [
     "pyright>=1.1.414",
     "ruff>=0.17,<0.18",
 ]
-datacontract = ["typespark[datacontract]"]
 
 [tool.uv]
-default-groups = [
-    "dev",
-    "datacontract",
-]
+default-groups = ["dev"]
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]
