@@ -63,7 +63,7 @@ def _generators_of(cols: tuple[Any, ...]) -> list[Explode]:
     return list(generators.values())
 
 
-def _dataframe_converter(df: "BaseDataFrame | pyspark.sql.DataFrame"):
+def _dataframe_converter(df: BaseDataFrame | pyspark.sql.DataFrame):
     if isinstance(df, pyspark.sql.DataFrame):
         return df
     return df.to_df()
@@ -441,11 +441,11 @@ class BaseDataFrame(_DataFrameFields, _Base):
             return None
         return [self._field_alias_of(c, operation) for c in subset]
 
-    def drop_duplicates(self, subset: "list[TypedColumn] | None" = None) -> Self:
+    def drop_duplicates(self, subset: list[TypedColumn] | None = None) -> Self:
         cols = self._subset_names(subset, "drop_duplicates")
         return self.__class__._wrap(self._dataframe.drop_duplicates(cols))
 
-    def dropDuplicates(self, subset: "list[TypedColumn] | None" = None) -> Self:
+    def dropDuplicates(self, subset: list[TypedColumn] | None = None) -> Self:
         cols = self._subset_names(subset, "dropDuplicates")
         return self.__class__._wrap(self._dataframe.dropDuplicates(cols))
 

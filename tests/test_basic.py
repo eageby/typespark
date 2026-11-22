@@ -5,6 +5,7 @@ import sys
 import pytest
 from pyspark.sql import SparkSession
 
+import typespark.functions as tsf
 from tests.conftest import Id, Person, Range
 from tests.utils import collect_column, collect_values
 from typespark import (
@@ -17,7 +18,6 @@ from typespark import (
 )
 from typespark.dataframe import BaseDataFrame
 from typespark.metadata import field
-import typespark.functions as tsf
 
 
 def test_wrap_dataframe(dataframe):
@@ -377,9 +377,7 @@ def test_drop_duplicates_subset_uses_field_alias(spark: SparkSession):
     class Aliased(DataFrame):
         name: String = field(df_alias="full_name")
 
-    df = Aliased.from_df(
-        spark.createDataFrame([("Alice",), ("Alice",)], ["full_name"])
-    )
+    df = Aliased.from_df(spark.createDataFrame([("Alice",), ("Alice",)], ["full_name"]))
     assert len(collect_values(df.drop_duplicates(subset=[df.name]))) == 1
 
 

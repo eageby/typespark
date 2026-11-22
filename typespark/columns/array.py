@@ -134,8 +134,12 @@ class TypedArrayType[T: TypedColumn](TypedColumn[ArrayType]):
         return cls.wrap(F.lit(None).cast(cls.generate_schema()))
 
     @classmethod
-    def from_json(cls, json: "TypedColumn[StringType]", options: dict[str, str] | None = None) -> "Self":
-        return cls.wrap(_spark_from_json(json.to_spark(), cls.generate_schema(), options))
+    def from_json(
+        cls, json: "TypedColumn[StringType]", options: dict[str, str] | None = None
+    ) -> "Self":
+        return cls.wrap(
+            _spark_from_json(json.to_spark(), cls.generate_schema(), options)
+        )
 
     @classmethod
     def generate_schema(cls) -> ArrayType:

@@ -1,6 +1,3 @@
-from typespark.columns.columns import TypedColumn
-
-
 class MissingColumnError(ValueError):
     def __init__(
         self,

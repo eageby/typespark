@@ -1,12 +1,9 @@
 """Tests for class-based column types: explicit subclasses, Array[T] caching, and casting."""
 
 import pyspark.sql.functions as F
-import pytest
 from pyspark.sql.types import IntegerType, LongType, StringType
 
-import typespark as ts
-from typespark import UnnamedColumnError
-from typespark.columns.array import TypedArrayType
+from typespark.columns.array import ArrayOf, TypedArrayType
 from typespark.columns.columns import TypedColumn
 from typespark.columns.primitives import Integer, String
 

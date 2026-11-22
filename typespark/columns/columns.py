@@ -2,7 +2,7 @@ import copy
 import functools
 from typing import TYPE_CHECKING, Any, ClassVar, Self, overload
 
-__all__ = ["TypedColumn", "Bool"]
+__all__ = ["Bool", "TypedColumn"]
 
 import pyspark.sql
 import pyspark.sql.functions
@@ -27,6 +27,7 @@ if TYPE_CHECKING:
         TimestampType,
     )
 
+    from typespark.columns._generator import Explode
     from typespark.columns.array import TypedArrayType
     from typespark.columns.primitives import (
         Binary,
@@ -41,7 +42,6 @@ if TYPE_CHECKING:
         Timestamp,
         TimestampNTZ,
     )
-    from typespark.columns._generator import Explode
     from typespark.window import WindowSpec
 
 _concrete_registry: dict[type[DataType], "type[TypedColumn]"] = {}
