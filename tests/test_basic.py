@@ -305,7 +305,7 @@ def test_factory_default_not_used_when_column_exists(dataframe):
 
 def test_default_not_used_when_column_exists(dataframe):
     class P(DataFrame):
-        name: String = field(default=String("Doe"))
+        name: String = field(default="Doe")
         age: Int
 
     df = P.from_df(dataframe)

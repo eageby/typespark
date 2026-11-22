@@ -54,7 +54,6 @@ class Defaults(ts.DataFrame):
     # Struct with literal defaults as a factory: wrap it in a lambda (see below).
     props: Props = ts.field(factory=lambda: Props())
     nickname: ts.String = ts.field(default=None, df_alias="nick")
-    legacy: ts.String = ts.field(default=ts.String("Doe"))
     created: ts.Date = ts.field(factory=lambda: ts.Date(ts.String("2000-01-01")))
     next_qty: ts.Int = ts.field(
         factory=attrs.Factory(lambda self: self.qty + 1, takes_self=True)
@@ -75,7 +74,6 @@ class ConverterDefaults(ts.DataFrame):
     plain: ts.Long = ts.field(converter=to_long)
     literal: ts.Long = ts.field(converter=to_long, default=5)
     null: ts.Long = ts.field(converter=to_long, default=None)
-    column: ts.Long = ts.field(converter=to_long, default=ts.Integer(None))
     factory: ts.Long = ts.field(converter=to_long, factory=lambda: ts.Integer(None))
     lam: ts.Integer = ts.field(converter=lambda x: x + 1, default=5)
     aliased: ts.Integer = ts.field(converter=lambda x: x + 1, df_alias="raw")
@@ -85,6 +83,7 @@ class ConverterDefaults(ts.DataFrame):
 
 class InvalidDefaults(ts.DataFrame):
     a: ts.String = ts.field(default=5)  # type: ignore
+    column: ts.String = ts.field(default=ts.String("Doe"))  # type: ignore
     b: ts.Int = ts.field(default="x")  # type: ignore
     c: ts.Int = ts.field(default=1.5)  # type: ignore
     d: ts.Bool = ts.field(default=1)  # type: ignore

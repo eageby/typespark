@@ -84,21 +84,16 @@ def test_struct_constructor_applies_literal_default(spark):
     assert row.a.zip is None
 
 
-def test_column_default_still_works_but_is_deprecated(spark):
-    with pytest.warns(DeprecationWarning, match="removed in typespark 2.0"):
+def test_column_default_raises():
+    with pytest.raises(TypeError, match="factory=lambda"):
 
         class Legacy(ts.DataFrame):
-            name: ts.String
-            surname: ts.String = ts.field(default=ts.String("Doe"))
-
-    df = Legacy.from_df(spark.createDataFrame([("Ada",)], "name string"))
-
-    assert df.to_df().collect()[0].surname == "Doe"
+            surname: ts.String = ts.field(default=ts.String("Doe"))  # type: ignore  # invalid on purpose
 
 
-def test_column_default_with_converter_is_deprecated():
+def test_column_default_with_converter_raises():
     """A converter doesn't make a column default acceptable: use factory=."""
-    with pytest.warns(DeprecationWarning, match="removed in typespark 2.0"):
+    with pytest.raises(TypeError, match="factory=lambda"):
 
         class Converted(ts.DataFrame):
             n: ts.Integer = ts.field(converter=lambda x: x + 1, default=ts.Integer(1))
@@ -310,7 +305,7 @@ def _running(self: "_Ledger") -> ts.Long:
 class _Ledger(ts.DataFrame):
     day: ts.Integer
     amount: ts.Integer
-    running: ts.Long = ts.field(default=attrs.Factory(_running, takes_self=True))
+    running: ts.Long = ts.field(factory=attrs.Factory(_running, takes_self=True))
 
 
 def _previous(ledger: _Ledger) -> list:

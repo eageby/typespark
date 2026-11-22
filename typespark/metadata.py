@@ -3,12 +3,10 @@
 # mypy: disable-error-code="literal-required"
 import datetime
 import decimal as _decimal
-import warnings
 from collections.abc import Callable, Mapping
 from typing import TYPE_CHECKING, Any, TypedDict, Unpack, overload
 
 import attrs
-from typing_extensions import deprecated
 
 if TYPE_CHECKING:
     from typespark import _default_types as _dt
@@ -65,8 +63,10 @@ class LiteralDefault:
 def _default_kwargs(default: Any, factory: Any, converter: Any) -> dict[str, Any]:
     """Map ``ts.field``'s ``default``/``factory`` onto ``attrs.field`` kwargs.
 
-    - ``default``: a literal or ``None`` is wrapped in ``LiteralDefault``;
-      anything else (a ``Column``, an ``attrs.Factory``) passes through.
+    - ``default``: a literal or ``None`` is wrapped in ``LiteralDefault``; an
+      ``attrs.Factory`` passes through. A ``Column`` is a ``TypeError``, with or
+      without a converter: column expressions belong in ``factory=``. Other
+      values are only accepted with a converter, as its input (attrs behaviour).
     - ``factory``: a callable is passed as attrs ``factory``; an
       ``attrs.Factory`` is passed as attrs ``default`` so ``takes_self`` works.
     """
@@ -80,21 +80,20 @@ def _default_kwargs(default: Any, factory: Any, converter: Any) -> dict[str, Any
         return {}
     if default is None or isinstance(default, _LITERAL_TYPES):
         return {"default": LiteralDefault(default)}
-    if _is_column(default):
-        warnings.warn(
-            "A column default (default=<Column>) is deprecated and removed in "
-            "typespark 2.0. Use default=<literal> for a constant, or "
-            "factory=lambda: <column> for a column expression.",
-            DeprecationWarning,
-            stacklevel=3,  # the ts.field / ts.decimal call in the model
+    if _is_column(default) or (
+        converter is None and not isinstance(default, attrs.Factory)  # type: ignore[arg-type]
+    ):
+        raise TypeError(
+            f"default= takes a literal or None, got {type(default).__name__}. "
+            "Use factory=lambda: <column> for a column expression."
         )
     return {"default": default}
 
 
 def _is_column(value: Any) -> bool:
-    from typespark.columns.columns import TypedColumn  # runtime import: avoid a cycle
+    from typespark.columns.columns import Column  # runtime import: avoid a cycle
 
-    return isinstance(value, TypedColumn)
+    return isinstance(value, Column)
 
 
 @overload
@@ -272,19 +271,6 @@ def field[C: "Column[Any]"](
     metadata: Mapping[Any, Any] = {},
     *,
     factory: "C",
-    **kwargs: Unpack[AttrsFieldKwargs],
-) -> "C": ...
-
-
-@overload
-def field[C: "Column[Any]"](
-    df_alias: str | None = None,
-    nullable: bool | None = None,
-    is_primary_key: bool | None = None,
-    is_foreign_key: type | None = None,
-    metadata: Mapping[Any, Any] = {},
-    *,
-    default: "C",
     **kwargs: Unpack[AttrsFieldKwargs],
 ) -> "C": ...
 
@@ -568,19 +554,6 @@ def decimal[C: "Column[Any]"](
     metadata: Mapping[Any, Any] = {},
     *,
     factory: "C",
-    **kwargs: Unpack[AttrsFieldKwargs],
-) -> "C": ...
-
-
-@overload
-def decimal[C: "Column[Any]"](
-    precision: int,
-    scale: int,
-    df_alias: str | None = None,
-    nullable: bool | None = None,
-    metadata: Mapping[Any, Any] = {},
-    *,
-    default: "C",
     **kwargs: Unpack[AttrsFieldKwargs],
 ) -> "C": ...
 
