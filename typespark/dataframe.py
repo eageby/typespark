@@ -31,6 +31,7 @@ from typespark._exceptions import ExplodeAccessError, LazyDataFrameError
 from typespark.columns import Column, is_typed_column_type
 from typespark.columns._generator import ALIAS_PREFIX, Explode
 from typespark.columns._groups import _AggregateMixin, _GroupColumn
+from typespark.literals import JoinType
 from typespark.metadata import decimal, field, foreign_key, primary_key
 from typespark.utils import get_field_name
 
@@ -587,7 +588,7 @@ class DataFrame(_DataFrameFields, _Base):
         self,
         other: DataFrame | pyspark.sql.DataFrame,
         on: Column | str | list[str] | pyspark.sql.Column | None = None,
-        how: str | None = None,
+        how: JoinType | None = None,
     ) -> DataFrame:
         """Join with another DataFrame, returning an untyped ``DataFrame``.
 

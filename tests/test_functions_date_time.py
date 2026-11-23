@@ -144,7 +144,7 @@ def test_date_trunc(spark: SparkSession):
             schema=Timestamps.generate_schema(),
         )
     )
-    result = df.select(tsf.date_trunc("month", df.ts).alias("v"))
+    result = df.select(tsf.date_trunc("MONTH", df.ts).alias("v"))
     vals = collect_column(result, "v")
     assert vals[0].year == 2025
     assert vals[0].month == 3
@@ -301,7 +301,7 @@ def test_next_day(spark: SparkSession):
             [(datetime.date(2025, 4, 1),)], schema=Dates.generate_schema()
         )
     )
-    result = df.select(tsf.next_day(df.d, "Monday").alias("v"))
+    result = df.select(tsf.next_day(df.d, "MONDAY").alias("v"))
     assert collect_column(result, "v") == [datetime.date(2025, 4, 7)]
     assert isinstance(
         result.to_spark().schema["v"].dataType, pyspark.sql.types.DateType
@@ -373,7 +373,7 @@ def test_trunc(spark: SparkSession):
             [(datetime.date(2025, 3, 15),)], schema=Dates.generate_schema()
         )
     )
-    result = df.select(tsf.trunc(df.d, "month").alias("v"))
+    result = df.select(tsf.trunc(df.d, "MONTH").alias("v"))
     assert collect_column(result, "v") == [datetime.date(2025, 3, 1)]
     assert isinstance(
         result.to_spark().schema["v"].dataType, pyspark.sql.types.DateType

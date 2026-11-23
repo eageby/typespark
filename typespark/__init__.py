@@ -33,6 +33,8 @@ __all__ = [  # noqa: RUF022 — grouped by kind, see the comments
     "InvalidDefaultColumnError",
     "InvalidLiteralDefaultError",
     "LazyDataFrameError",
+    # Literal value sets
+    "JoinType",
     "UnsupportedSparkFeatureError",
 ]
 
@@ -63,6 +65,7 @@ from typespark.columns.primitives import (
 )
 from typespark.columns.struct import Struct
 from typespark.dataframe import DataFrame
+from typespark.literals import JoinType
 from typespark.metadata import decimal, field, foreign_key, primary_key
 from typespark.window import Window, WindowSpec
 

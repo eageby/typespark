@@ -1,9 +1,14 @@
-from typing import Literal
-
 import pyspark.sql.functions as F
 
 import typespark
 from typespark.functions._utils import _require_spark
+from typespark.literals import (
+    DateTruncFormat,
+    DayOfWeek,
+    TimestampAddUnit,
+    TimeUnit,
+    TruncFormat,
+)
 
 from ._type_aliases import AnyTimestamp, DateOrTimestamp
 
@@ -68,8 +73,10 @@ def date_sub(start: typespark.Date, days: typespark.Integer | int) -> typespark.
     )
 
 
-def date_trunc(format: str, timestamp: typespark.Timestamp) -> typespark.Timestamp:
-    """Truncates `timestamp` to the granularity specified by `format` (e.g. 'year', 'month', 'day').
+def date_trunc(
+    format: DateTruncFormat, timestamp: typespark.Timestamp
+) -> typespark.Timestamp:
+    """Truncates `timestamp` to the granularity specified by `format` (e.g. 'YEAR', 'MONTH', 'DAY').
 
     Wrapper for :func:`pyspark.sql.functions.date_trunc`.
     """
@@ -206,8 +213,8 @@ def months_between(
     )
 
 
-def next_day(date: typespark.Date, dayOfWeek: str) -> typespark.Date:
-    """Returns the first date after `date` that falls on `dayOfWeek` (e.g. 'Monday').
+def next_day(date: typespark.Date, dayOfWeek: DayOfWeek) -> typespark.Date:
+    """Returns the first date after `date` that falls on `dayOfWeek` (e.g. 'MON', 'MONDAY').
 
     Wrapper for :func:`pyspark.sql.functions.next_day`.
     """
@@ -239,7 +246,7 @@ def second(col: AnyTimestamp) -> typespark.Int:
 
 
 def timestamp_add[T: (typespark.Timestamp, typespark.TimestampNTZ)](
-    unit: str, quantity: typespark.Integer, ts: T
+    unit: TimestampAddUnit, quantity: typespark.Integer, ts: T
 ) -> T:
     """Adds `quantity` units to `ts`. `unit` is a string such as 'YEAR', 'MONTH', 'DAY', 'HOUR', etc.
 
@@ -250,18 +257,7 @@ def timestamp_add[T: (typespark.Timestamp, typespark.TimestampNTZ)](
 
 
 def timestamp_diff(
-    unit: Literal[
-        "YEAR",
-        "QUARTER",
-        "MONTH",
-        "WEEK",
-        "DAY",
-        "HOUR",
-        "MINUTE",
-        "SECOND",
-        "MILLISECOND",
-        "MICROSECOND",
-    ],
+    unit: TimeUnit,
     start: AnyTimestamp,
     end: AnyTimestamp,
 ) -> typespark.Int:
@@ -345,8 +341,8 @@ def to_utc_timestamp(
     )
 
 
-def trunc(date: typespark.Date, format: str) -> typespark.Date:
-    """Truncates `date` to the unit specified by `format` (e.g. 'year', 'month').
+def trunc(date: typespark.Date, format: TruncFormat) -> typespark.Date:
+    """Truncates `date` to the unit specified by `format` (e.g. 'YEAR', 'MONTH').
 
     Wrapper for :func:`pyspark.sql.functions.trunc`.
     """

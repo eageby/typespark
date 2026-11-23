@@ -1,4 +1,10 @@
 __all__ = [
+    # Literal value sets for unit/format/day arguments
+    "DateTruncFormat",
+    "DayOfWeek",
+    "TimeUnit",
+    "TimestampAddUnit",
+    "TruncFormat",
     "WhenStatement",
     "abs",
     "acos",
@@ -231,6 +237,15 @@ __all__ = [
     "xxhash64",
     "year",
 ]
+
+from typespark.literals import (
+    DateTruncFormat,
+    DayOfWeek,
+    TimestampAddUnit,
+    TimeUnit,
+    TruncFormat,
+)
+
 from .aggregates import (
     approx_count_distinct,
     avg,
