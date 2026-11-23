@@ -406,6 +406,20 @@ class DataFrame(_DataFrameFields, _Base):
     # ── Transforms ───────────────────────────────────────────────────
 
     def withColumn(self, colName: str, col: pyspark.sql.Column | Column) -> DataFrame:
+        """Add a column outside the model, returning an untyped ``DataFrame``.
+
+        For an exploded column use ``tsf.explode(arr)``; ``arr.explode(...)``
+        builds model columns and belongs in the constructor.
+        """
+        if isinstance(col, Column) and (
+            col._generator is not None or ALIAS_PREFIX in str(col.to_spark())
+        ):
+            raise ExplodeAccessError(
+                f"withColumn({colName!r}, ...) got a column built with "
+                "arr.explode(...), which builds model columns: use it in the "
+                "constructor. To add an exploded column outside the model, use "
+                "tsf.explode(arr)."
+            )
         spark_col = col.to_spark() if isinstance(col, Column) else col
         return DataFrame._wrap(self._dataframe.withColumn(colName, spark_col))
 

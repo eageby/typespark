@@ -9,7 +9,9 @@ import typespark.functions as tsf
 from tests.conftest import Id, Person, Range
 from tests.utils import collect_column, collect_values
 from typespark import (
+    Array,
     DataFrame,
+    ExplodeAccessError,
     Int,
     InvalidDefaultColumnError,
     MissingColumnError,
@@ -361,6 +363,32 @@ def test_with_column_accepts_spark_column(spark: SparkSession):
     df = Person.from_df(spark.createDataFrame([("Alice", 30)], ["name", "age"]))
     result = df.withColumn("age_next", df.age.to_spark() + 1)
     assert collect_column(result, "age_next") == [31]
+
+
+class _Tags(DataFrame):
+    id: Int
+    tags: Array[String]
+
+
+@pytest.fixture
+def tags(spark: SparkSession) -> _Tags:
+    return _Tags.create([(1, ["a", "b"])], spark)
+
+
+@pytest.mark.parametrize(
+    "column",
+    [lambda t: t.tags.explode(), lambda t: t.tags.explode(lambda x: x)],
+    ids=["explode()", "explode(access)"],
+)
+def test_with_column_rejects_explode_access(tags: _Tags, column):
+    """explode() builds model columns; withColumn adds columns outside the model."""
+    with pytest.raises(ExplodeAccessError, match=r"tsf\.explode"):
+        tags.withColumn("tag", column(tags))
+
+
+def test_with_column_takes_tsf_explode(tags: _Tags):
+    result = tags.withColumn("tag", tsf.explode(tags.tags))
+    assert collect_column(result, "tag") == ["a", "b"]
 
 
 def test_drop_duplicates_subset_from_filtered_copy(spark: SparkSession):
