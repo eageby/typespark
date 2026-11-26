@@ -15,6 +15,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Topic :: Database",
     "Topic :: Software Development :: Libraries",
     "Typing :: Typed",
@@ -26,7 +27,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-pyspark = ["pyspark>=3.5.2,<4.4"]
+pyspark = [
+    "pyspark>=3.5.2,<4.4; python_version < '3.14'",
+    # PySpark 3.5 doesn't run on Python 3.14
+    "pyspark>=4.0,<4.4; python_version >= '3.14'",
+]
 
 [project.urls]
 Repository = "https://github.com/eageby/typespark"
@@ -37,10 +42,12 @@ dev = [
     "mypy>=1.15.0,<2",
     "pytest>=8.3.4,<9",
     "pandas>=2.2.3,<3",
-    "pyarrow>=19.0.0,<20",
+    "pyarrow>=19.0.0,<20; python_version < '3.14'",
+    "pyarrow>=22,<27; python_version >= '3.14'",
     "prettyprinter>=0.18.0,<0.19",
     "devtools>=0.12.2,<0.13",
-    "pyspark>=3.5.2,<4.4",
+    "pyspark>=3.5.2,<4.4; python_version < '3.14'",
+    "pyspark>=4.0,<4.4; python_version >= '3.14'",
     "pyright>=1.1.414",
     "ruff>=0.17,<0.18",
 ]
