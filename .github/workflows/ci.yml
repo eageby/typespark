@@ -5,7 +5,17 @@ on:
     branches: [main]
   pull_request:
   workflow_call:
+    inputs:
+      full_matrix:
+        description: Test every supported Python/PySpark combination
+        type: boolean
+        default: false
   workflow_dispatch:
+    inputs:
+      full_matrix:
+        description: Test every supported Python/PySpark combination
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -16,20 +26,11 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
-      matrix:
-        # Supported Spark/Python combinations, plus the latest Spark on the
-        # newest Python. pyspark 3.5's pandas support imports distutils, which
-        # Python 3.12 dropped, so that job also installs setuptools.
-        include:
-          - python-version: "3.12"
-            pyspark: "3.5.*"
-            extra: setuptools
-          - python-version: "3.12"
-            pyspark: "4.0.*"
-          - python-version: "3.12"
-            pyspark: "4.1.*"
-          - python-version: "3.13"
-            pyspark: "4.3.*"
+      # Pushes and PRs: older Sparks on the oldest Python, plus the latest
+      # Spark on the newest Python. full_matrix (releases, or by hand): every
+      # supported Python × PySpark combination (PySpark 3.5 doesn't run on
+      # Python 3.14). Keep in sync with the matrix in docs/install.md.
+      matrix: ${{ fromJSON(inputs.full_matrix && '{"python-version":["3.12","3.13","3.14"],"pyspark":["3.5.*","4.0.*","4.1.*","4.2.*","4.3.*"],"exclude":[{"python-version":"3.14","pyspark":"3.5.*"}]}' || '{"include":[{"python-version":"3.12","pyspark":"3.5.*"},{"python-version":"3.12","pyspark":"4.0.*"},{"python-version":"3.12","pyspark":"4.1.*"},{"python-version":"3.14","pyspark":"4.3.*"}]}') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -47,8 +48,12 @@ jobs:
 
       - run: uv sync --locked
 
+      # pyspark 3.5's pandas support imports distutils, which Python 3.12
+      # dropped, so 3.5 jobs also install setuptools.
       - name: pin pyspark ${{ matrix.pyspark }}
-        run: uv pip install "pyspark==${{ matrix.pyspark }}" ${{ matrix.extra }}
+        run: >-
+          uv pip install "pyspark==${{ matrix.pyspark }}"
+          ${{ startsWith(matrix.pyspark, '3.5') && 'setuptools' || '' }}
 
       # --no-sync keeps the pinned pyspark instead of re-syncing to the lock.
       - run: uv run --no-sync pytest
