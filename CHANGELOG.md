@@ -6,7 +6,7 @@ All notable changes to TypeSpark. The format follows
 
 It covers every release on PyPI, from 1.1.0 on.
 
-## 2.0.0a1 (unreleased)
+## 2.0.0a1
 
 The first 2.0 pre-release. Changes marked <b class="breaking">breaking</b> have a section with what to change in
 [Migrating from 1.x](https://typespark.dev/migration/).
