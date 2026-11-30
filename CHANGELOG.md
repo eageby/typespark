@@ -6,6 +6,14 @@ All notable changes to TypeSpark. The format follows
 
 It covers every release on PyPI, from 1.1.0 on.
 
+## 2.0.0a2 (unreleased)
+
+#### Fixed
+
+- `==` and `!=` on struct columns compare the whole struct, and type check as `Bool`.
+  They compared only the last field, so filters and joins on struct equality could return
+  wrong rows. Also in 1.6.0.
+
 ## 2.0.0a1
 
 The first 2.0 pre-release. Changes marked <b class="breaking">breaking</b> have a section with what to change in
@@ -50,6 +58,19 @@ The first 2.0 pre-release. Changes marked <b class="breaking">breaking</b> have 
 #### Fixed
 
 - Assigning a struct aggregate to a model field no longer raises `FrozenInstanceError`.
+
+## 1.6.0
+
+#### Fixed
+
+- `==` and `!=` on struct columns compare the whole struct, and type check as `Bool`.
+  They compared only the last field, so filters and joins on struct equality could return
+  wrong rows.
+
+#### Deprecated
+
+- Column expressions as `default=` in `ts.field` and `ts.decimal`; use `factory=`. Removed
+  in 2.0.
 
 ## 1.5.0
 
