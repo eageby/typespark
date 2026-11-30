@@ -308,3 +308,45 @@ def test_missing_struct_subfield_error_points_at_struct_field(spark: SparkSessio
     msg = str(exc.value)
     assert "set a default for 'country'" not in msg
     assert "default on the struct field 'address'" in msg
+
+
+class _Area(Struct):
+    id: String
+    value: Int
+
+
+class _AreaPair(BaseDataFrame):
+    a: _Area
+    b: _Area
+
+
+@pytest.fixture
+def area_pairs(spark: SparkSession) -> _AreaPair:
+    # Rows: equal, differ only in the first field, differ only in the last field.
+    return _AreaPair.create(
+        [
+            (("x", 1), ("x", 1)),
+            (("x", 1), ("y", 1)),
+            (("x", 1), ("x", 2)),
+        ]
+    )
+
+
+def test_struct_eq_compares_every_field(area_pairs: _AreaPair) -> None:
+    # Regression: attrs generated __eq__ for struct models, which compared only the
+    # last field, so rows differing in `id` alone came out equal.
+    eq = area_pairs.to_df().select(
+        (area_pairs.a == area_pairs.b).to_spark().alias("eq")
+    )
+    assert [row.eq for row in eq.collect()] == [True, False, False]
+
+
+def test_struct_ne_compares_every_field(area_pairs: _AreaPair) -> None:
+    ne = area_pairs.to_df().select(
+        (area_pairs.a != area_pairs.b).to_spark().alias("ne")
+    )
+    assert [row.ne for row in ne.collect()] == [False, True, True]
+
+
+def test_struct_columns_stay_hashable(area_pairs: _AreaPair) -> None:
+    assert len({area_pairs.a, area_pairs.b}) == 2

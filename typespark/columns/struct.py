@@ -1,4 +1,4 @@
-from typing import Self, dataclass_transform
+from typing import ClassVar, Self, dataclass_transform
 
 import attr
 import attrs
@@ -17,8 +17,14 @@ from typespark.utils import get_field_name, unwrap_origin
 @dataclass_transform(
     field_specifiers=(attrs.field, attr.ib, decimal, foreign_key, primary_key, field),
     frozen_default=True,
+    eq_default=False,
 )
-class Struct(TypedColumn[StructType], _Base):
+class Struct(TypedColumn[StructType], _Base, eq=False):
+    # Keep TypedColumn's ==, which compares the whole struct in Spark. attrs'
+    # field-wise __eq__ compared only the last field. eq=False tells type checkers
+    # (Struct is dataclass-like through _Base); _attrs_eq carries it to subclasses.
+    _attrs_eq: ClassVar[bool] = False
+
     @classmethod
     def wrap(cls, c: Column) -> "Self":
         self = cls._build(c)

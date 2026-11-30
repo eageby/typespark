@@ -63,12 +63,20 @@ class _Base:
             if is_typed_column_type(field.type)
         ]
 
+    # Whether attrs generates __eq__/__ne__/__hash__ from the fields. Struct turns it
+    # off: a struct model is a column, whose == builds a Spark comparison.
+    _attrs_eq: ClassVar[bool] = True
+
     @classmethod
     def __init_subclass__(
-        cls, field_transformers: list[FieldTransformer] | None = None, **kwargs: Any
+        cls,
+        field_transformers: list[FieldTransformer] | None = None,
+        eq: bool | None = None,
+        **kwargs: Any,
     ):
         super().__init_subclass__(**kwargs)
-        define(cls, field_transformers=field_transformers)
+        eq = cls._attrs_eq if eq is None else eq
+        define(cls, field_transformers=field_transformers, eq=eq)
 
     @classmethod
     def _column_aliases(cls) -> Iterator[str]:
