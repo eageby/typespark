@@ -341,3 +341,45 @@ def test_struct_aggregate_can_be_assigned_to_field(spark: SparkSession):
     assert collect_values(out)[0]["rank"] == Row(
         valid=True, last_modified=datetime.datetime(2025, 1, 1)
     )
+
+
+class _Area(Struct):
+    id: String
+    value: Int
+
+
+class _AreaPair(DataFrame):
+    a: _Area
+    b: _Area
+
+
+@pytest.fixture
+def area_pairs(spark: SparkSession) -> _AreaPair:
+    # Rows: equal, differ only in the first field, differ only in the last field.
+    return _AreaPair.create(
+        [
+            (("x", 1), ("x", 1)),
+            (("x", 1), ("y", 1)),
+            (("x", 1), ("x", 2)),
+        ]
+    )
+
+
+def test_struct_eq_compares_every_field(area_pairs: _AreaPair) -> None:
+    # Regression: attrs generated __eq__ for struct models, which compared only the
+    # last field, so rows differing in `id` alone came out equal.
+    eq = area_pairs.to_spark().select(
+        (area_pairs.a == area_pairs.b).to_spark().alias("eq")
+    )
+    assert [row.eq for row in eq.collect()] == [True, False, False]
+
+
+def test_struct_ne_compares_every_field(area_pairs: _AreaPair) -> None:
+    ne = area_pairs.to_spark().select(
+        (area_pairs.a != area_pairs.b).to_spark().alias("ne")
+    )
+    assert [row.ne for row in ne.collect()] == [False, True, True]
+
+
+def test_struct_columns_stay_hashable(area_pairs: _AreaPair) -> None:
+    assert len({area_pairs.a, area_pairs.b}) == 2
