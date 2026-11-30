@@ -1,0 +1,136 @@
+site_name: TypeSpark
+site_description: Bringing classes to PySpark DataFrames, built on attrs
+site_url: https://typespark.dev/
+repo_url: https://github.com/eageby/typespark
+repo_name: eageby/typespark
+strict: true
+exclude_docs: |
+  snippets/
+  _ext/
+  overrides/
+
+theme:
+  name: material
+  custom_dir: docs/overrides
+  features:
+    - content.code.annotate
+    - content.code.copy
+    - content.tabs.link
+    - navigation.path
+    - navigation.sections
+    - navigation.tabs
+    - navigation.top
+    - navigation.tracking
+    - search.highlight
+    - search.suggest
+    - toc.follow
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          inventories:
+            - https://spark.apache.org/docs/latest/api/python/objects.inv
+            - https://docs.python.org/3/objects.inv
+          options:
+            extensions:
+              - docs/_ext/sphinx_roles.py:SphinxRoles
+            docstring_style: sphinx
+            show_source: false
+            members_order: source
+            filters: ["!^_"]
+            show_if_no_docstring: true
+            show_root_heading: true
+            show_root_full_path: false
+            separate_signature: true
+            show_signature_annotations: true
+            signature_crossrefs: true
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - pymdownx.details
+  - pymdownx.highlight:
+      # python blocks use the docs lexer in docs/_ext/pygments_typespark
+      extend_pygments_lang:
+        - name: python
+          lang: tspython
+        - name: py
+          lang: tspython
+  - pymdownx.inlinehilite:
+      # inline code is Python unless marked otherwise (`#!text ...`)
+      style_plain_text: python
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.snippets:
+      base_path: [docs/snippets, "."]
+      check_paths: true
+      dedent_subsections: true
+  - toc:
+      permalink: true
+      # Changelog sections (Added, Fixed, ...) are h4: keep them out of the page outline
+      toc_depth: 3
+
+nav:
+  - Get Started:
+      - Welcome: index.md
+      - Why TypeSpark: why.md
+      - Installation: install.md
+      - Migrating from 1.x: migration.md
+      - Version policy: version-policy.md
+      - Contributing: contributing.md
+      - Changelog: changelog.md
+  - Concepts:
+      - Models: concepts/models.md
+      - Columns: concepts/columns.md
+      - Transforms: concepts/transforms.md
+      - Aggregates: concepts/aggregates.md
+      - Fields: concepts/fields.md
+      - Defaults: concepts/defaults.md
+      - Joins: concepts/joins.md
+      - Nested data: concepts/nested.md
+      - Generators: concepts/generators.md
+      - Aliases: concepts/aliases.md
+      - Functions: concepts/functions.md
+      - Window functions: concepts/windows.md
+      - Schema generation: concepts/schema.md
+      - Static checking: concepts/static-checking.md
+  - API Documentation:
+      - DataFrame: api/dataframe.md
+      - Columns and types: api/columns.md
+      - Struct and Array: api/struct-array.md
+      - Fields: api/fields.md
+      - Window: api/window.md
+      - Literal types: api/literals.md
+      - Errors: errors.md
+      - Functions:
+          - Aggregates: api/functions/aggregates.md
+          - String: api/functions/string.md
+          - Math: api/functions/math.md
+          - Date and time: api/functions/date_time.md
+          - Array: api/functions/array.md
+          - Higher-order: api/functions/higher_order.md
+          - Window: api/functions/window_functions.md
+          - Miscellaneous: api/functions/misc.md

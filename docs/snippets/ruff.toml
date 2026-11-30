@@ -1,0 +1,7 @@
+# Docs snippets render in narrow columns (side by side on Why TypeSpark), so
+# format them shorter than the library.
+extend = "../../pyproject.toml"
+line-length = 66
+
+[lint.isort]
+known-first-party = ["typespark"]

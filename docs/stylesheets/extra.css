@@ -1,0 +1,139 @@
+/* Zensical's modern theme sets the root font to 125% and grows it on wide
+   windows (137.5% from 100em, 150% from 125em). Pin it smaller everywhere. */
+@media screen {
+  html {
+    font-size: 112.5%;
+  }
+}
+
+/* Links: accent colour, never underlined; a tinted background on hover. Permalink anchors and buttons keep the theme's styling. */
+.md-typeset a:not(.headerlink):not(.md-button) {
+  color: var(--md-typeset-a-color);
+  text-decoration: none;
+  border-radius: 0.1rem;
+  transition:
+    color 125ms,
+    background-color 125ms;
+}
+.md-typeset a:not(.headerlink):not(.md-button):is(:hover, :focus-visible) {
+  color: var(--md-accent-fg-color);
+  background-color: var(--md-accent-fg-color--transparent);
+}
+
+/* Code highlighting: VS Code's Light Modern / Dark Modern colours. The docs'
+   Python lexer (docs/_ext/pygments_typespark) tags names by role, like VS
+   Code's semantic highlighting: classes, calls, attributes, parameters. */
+[data-md-color-scheme="default"] {
+  --ts-hl-text: #1f1f1f;
+  --ts-hl-variable: #001080;
+  --ts-hl-param: #6f42c1;
+  --ts-hl-class: #267f99;
+  --ts-hl-function: #795e26;
+  --ts-hl-declaration: #0000ff;
+  --ts-hl-keyword: #af00db;
+  --ts-hl-constant: #0070c1;
+  --ts-hl-string: #a31515;
+  --ts-hl-number: #098658;
+  --ts-hl-comment: #008000;
+  --ts-hl-operator: #1f1f1f;
+}
+[data-md-color-scheme="slate"] {
+  --ts-hl-text: #cccccc;
+  --ts-hl-variable: #9cdcfe;
+  --ts-hl-param: #c3a6ff;
+  --ts-hl-class: #4ec9b0;
+  --ts-hl-function: #dcdcaa;
+  --ts-hl-declaration: #569cd6;
+  --ts-hl-keyword: #c586c0;
+  --ts-hl-constant: #4fc1ff;
+  --ts-hl-string: #ce9178;
+  --ts-hl-number: #b5cea8;
+  --ts-hl-comment: #6a9955;
+  --ts-hl-operator: #cccccc;
+}
+.md-typeset .highlight code { color: var(--ts-hl-text); }
+.md-typeset .highlight :is(.n, .na, .nv, .nl) { color: var(--ts-hl-variable); }
+.md-typeset .highlight .vm { color: var(--ts-hl-param); font-style: italic; }
+.md-typeset .highlight :is(.nc, .nn, .ne) { color: var(--ts-hl-class); }
+.md-typeset .highlight :is(.nf, .fm, .nd) { color: var(--ts-hl-function); }
+.md-typeset .highlight :is(.kd, .kc, .bp) { color: var(--ts-hl-declaration); }
+.md-typeset .highlight :is(.k, .kn, .ow) { color: var(--ts-hl-keyword); }
+.md-typeset .highlight :is(.no, .nb) { color: var(--ts-hl-constant); }
+.md-typeset .highlight :is(.s, .s1, .s2, .sa, .sb, .sc, .sd, .se, .sh, .si, .ss) {
+  color: var(--ts-hl-string);
+}
+.md-typeset .highlight :is(.m, .mi, .mf, .mh, .mo) { color: var(--ts-hl-number); }
+.md-typeset .highlight :is(.c, .c1, .ch, .cm, .cs) { color: var(--ts-hl-comment); }
+.md-typeset .highlight :is(.o, .p) { color: var(--ts-hl-operator); }
+
+/* Site colours from the code palette: teal (classes) as the theme colour and
+   accent, blue (declarations) for links. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #267f99;
+  --md-primary-fg-color--light: #3a9bb8;
+  --md-primary-fg-color--dark: #1d6378;
+  --md-primary-bg-color: #ffffff;
+  --md-primary-bg-color--light: #ffffffb3;
+  --md-accent-fg-color: #267f99;
+  --md-accent-fg-color--transparent: #267f991a;
+  --md-accent-bg-color: #ffffff;
+  --md-typeset-a-color: #0070c1;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #4ec9b0;
+  --md-primary-fg-color--light: #7fdcc8;
+  --md-primary-fg-color--dark: #36a38d;
+  --md-primary-bg-color: #16171e;
+  --md-primary-bg-color--light: #16171eb3;
+  --md-accent-fg-color: #4ec9b0;
+  --md-accent-fg-color--transparent: #4ec9b01a;
+  --md-accent-bg-color: #16171e;
+  --md-typeset-a-color: #569cd6;
+}
+
+/* "Models" boxes inside TypeSpark tabs (`??? models "Models"`): a quiet,
+   collapsible box in the site's teal with a code-braces icon, instead of the
+   theme's purple "example" style. */
+:root {
+  --ts-admonition-icon--models: url('data:image/svg+xml;charset=utf-8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="black" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1"/><path d="M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1"/></svg>');
+}
+.md-typeset .admonition.models,
+.md-typeset details.models {
+  border-color: var(--md-primary-fg-color);
+  background-color: var(--md-accent-fg-color--transparent);
+  box-shadow: none;
+  margin: 0 0 0.6em;
+}
+.md-typeset .models > .admonition-title,
+.md-typeset .models > summary {
+  background-color: transparent;
+}
+.md-typeset .models > .admonition-title::before,
+.md-typeset .models > summary::before {
+  background-color: var(--md-primary-fg-color);
+  -webkit-mask-image: var(--ts-admonition-icon--models);
+  mask-image: var(--ts-admonition-icon--models);
+}
+.md-typeset .models > summary::after {
+  color: var(--md-primary-fg-color);
+}
+
+/* "breaking" badge in the changelog (`<b class="breaking">breaking</b>`; plain bold on
+   GitHub, which strips the class). */
+.md-typeset b.breaking {
+  display: inline-block;
+  padding: 0 0.45em;
+  border-radius: 0.6em;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  vertical-align: 0.08em;
+  color: #c62828;
+  background-color: #c628281f;
+}
+[data-md-color-scheme="slate"] .md-typeset b.breaking {
+  color: #ff8a80;
+  background-color: #ff8a8026;
+}

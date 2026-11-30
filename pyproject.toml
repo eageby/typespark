@@ -1,13 +1,23 @@
 [project]
 name = "typespark"
 dynamic = ["version"]
-description = "Static typing for PySpark DataFrames"
+description = "Bringing classes to PySpark DataFrames, built on attrs"
 authors = [{ name = "Elias Ågeby", email = "elias.ageby@gmail.com" }]
 requires-python = ">=3.12,<4"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
-keywords = ["pyspark", "spark", "dataframe", "typing", "type-safety", "schema"]
+keywords = [
+    "pyspark",
+    "spark",
+    "dataframe",
+    "typing",
+    "type-safety",
+    "schema",
+    "attrs",
+    "dataclass",
+    "model",
+]
 classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Developers",
@@ -34,6 +44,7 @@ pyspark = [
 ]
 
 [project.urls]
+Documentation = "https://typespark.dev/"
 Repository = "https://github.com/eageby/typespark"
 Issues = "https://github.com/eageby/typespark/issues"
 
@@ -51,9 +62,23 @@ dev = [
     "pyright>=1.1.414",
     "ruff>=0.17,<0.18",
 ]
+docs = [
+    "mkdocstrings-python>=2.0.11,<3",
+    "pygments-typespark",
+    "zensical>=0.1.3,<0.2",
+]
 
 [tool.uv]
 default-groups = ["dev"]
+
+[tool.uv.sources]
+# Docs-only Pygments lexer, see docs/_ext/pygments_typespark.
+pygments-typespark = { path = "docs/_ext/pygments_typespark", editable = true }
+
+[tool.ruff.format]
+# Code in docs pages comes from docs/snippets via pymdownx.snippets; formatting
+# the pages would mangle the "--8<--" include lines.
+exclude = ["docs/**/*.md"]
 
 [build-system]
 requires = ["hatchling", "hatch-vcs"]

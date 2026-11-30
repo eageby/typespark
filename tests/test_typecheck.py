@@ -1,4 +1,4 @@
-"""Type check the examples in tests/typecheck with pyright and mypy.
+"""Type check the examples in tests/typecheck and docs/examples with pyright and mypy.
 
 Each example marks its expected errors with ``# type: ignore`` (both checkers)
 or ``# pyright: ignore[rule]`` (pyright only). Both checkers report unnecessary
@@ -13,7 +13,10 @@ from pathlib import Path
 import pytest
 
 TYPECHECK_DIR = Path(__file__).parent / "typecheck"
-EXAMPLES = sorted(str(p) for p in TYPECHECK_DIR.glob("*.py"))
+DOCS_SNIPPETS_DIR = Path(__file__).parent.parent / "docs" / "snippets"
+EXAMPLES = sorted(
+    str(p) for d in (TYPECHECK_DIR, DOCS_SNIPPETS_DIR) for p in d.glob("*.py")
+)
 
 
 @pytest.mark.skipif(shutil.which("pyright") is None, reason="pyright not installed")

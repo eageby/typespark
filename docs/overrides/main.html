@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+
+{#- Site-wide banner while 2.0 is in pre-release. Remove at the 2.0.0 release. -#}
+{% block announce %}
+These docs are for <strong>TypeSpark 2.0</strong>, currently in pre-release:
+<code>pip install --pre typespark</code>.
+Coming from 1.x? See <a href="{{ 'migration/' | url }}">Migrating from 1.x</a>.
+{% endblock %}
