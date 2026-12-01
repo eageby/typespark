@@ -1,0 +1,19 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+html,body{margin:0;width:1200px;height:630px;background:#16171e;font-family:"Segoe UI",Inter,Roboto,Helvetica,Arial,sans-serif;color:#e6e6e6}
+.card{box-sizing:border-box;width:1200px;height:630px;padding:60px 80px 56px;display:flex;flex-direction:column;justify-content:space-between;
+ background:radial-gradient(1200px 600px at 100% 0%,#4ec9b01f,transparent 60%),#16171e;border-top:10px solid #4ec9b0}
+h1{margin:0;font-size:84px;letter-spacing:-1px;color:#fff;font-weight:800}
+p{margin:10px 0 0;font-size:34px;color:#b9c3c9}
+pre{margin:0;font-size:26px !important;background:#1f2029;border-radius:16px;padding:28px 34px;font:26px/1.4 "Cascadia Code",Consolas,"DejaVu Sans Mono",monospace;color:#cccccc}
+.k{color:#569cd6}.c{color:#4ec9b0}.v{color:#9cdcfe}.f{color:#dcdcaa}.p{color:#c3a6ff;font-style:italic}.n{color:#b5cea8}
+.foot{display:flex;justify-content:space-between;align-items:center;font-size:28px;color:#8b949e}
+.foot b{color:#4ec9b0;font-weight:600}
+</style></head><body><div class="card">
+<div><h1>TypeSpark</h1><p>Bringing classes to PySpark DataFrames, built on attrs</p></div>
+<pre><span class="k">class</span> <span class="c">Person</span>(<span class="c">ts</span>.<span class="c">DataFrame</span>):
+    <span class="v">name</span>: <span class="c">ts</span>.<span class="c">String</span>
+    <span class="v">age</span>: <span class="c">ts</span>.<span class="c">Int</span>
+
+<span class="v">adults</span> = <span class="c">Adult</span>(<span class="p">people</span>, <span class="v">can_vote</span>=<span class="p">people</span>.<span class="v">age</span> &gt;= <span class="n">18</span>)</pre>
+<div class="foot"><span>Typed columns · checked transforms · no runtime cost</span><b>typespark.dev</b></div>
+</div></body></html>
